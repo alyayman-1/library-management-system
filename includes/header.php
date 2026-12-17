@@ -52,6 +52,7 @@ $brand = '<span class="brand"><img src="assets/folio.svg" alt="" width="39" heig
     </nav>
     <div class="main-wrapper">
         <header class="topbar">
+            <a class="page-back" href="index.php" aria-label="Back to main page" title="Back to main page">←</a>
             <span class="section-name">Folio Library</span>
             <div class="theme-switch" role="group" aria-label="Color theme"></div>
             <div class="profile-card">
@@ -63,7 +64,10 @@ $brand = '<span class="brand"><img src="assets/folio.svg" alt="" width="39" heig
             <?php if ($current !== 'dashboard.php'): ?><h1><?= e($page_title) ?></h1><?php endif; ?>
 <?php else: ?>
 <div class="auth-shell">
-    <aside class="cover"><?= $brand ?><div class="cover-title">Folio Library</div><img src="assets/reading.svg" alt=""></aside>
+    <aside class="cover"><a class="cover-home" href="index.php" aria-label="Folio Library home"><?= $brand ?></a><div class="cover-title">Folio Library</div><img src="assets/reading.svg" alt=""></aside>
     <main class="auth-box">
-        <div class="theme-switch" role="group" aria-label="Color theme"></div>
+        <div class="auth-toolbar">
+            <a class="page-back" href="index.php" aria-label="Back to main page" title="Back to main page">←</a>
+            <div class="theme-switch" role="group" aria-label="Color theme"></div>
+        </div>
 <?php endif; ?>
