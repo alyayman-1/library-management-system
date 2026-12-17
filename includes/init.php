@@ -7,7 +7,7 @@
 session_start();
 
 // The three roles (shared names)
-const ROLES_LIST = ['admin', 'librarian', 'member'];
+const ROLES_LIST = ['admin', 'lib_director', 'librarian', 'member'];
 
 require_once __DIR__ . '/data.php';
 
@@ -29,6 +29,39 @@ function input_character_count($value)
 {
     $value = (string) $value;
     return function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : strlen($value);
+}
+
+// Fine policy: EGP 3 per calendar day overdue, rounded to two decimals.
+function calculate_fine_amount($due_date, $returned_on = null, $daily_rate = 3.00)
+{
+    $due = DateTimeImmutable::createFromFormat('!Y-m-d', (string) $due_date);
+    $returned = DateTimeImmutable::createFromFormat('!Y-m-d', (string) ($returned_on ?: date('Y-m-d')));
+    if (!$due || !$returned || $due->format('Y-m-d') !== $due_date || $returned->format('Y-m-d') !== ($returned_on ?: date('Y-m-d'))) return 0.0;
+    $days = max(0, (int) $due->diff($returned)->format('%r%a'));
+    return round($days * max(0, (float) $daily_rate), 2);
+}
+
+function save_users(array $users)
+{
+    $_SESSION['managed_users'] = array_values($users);
+}
+
+function save_fines(array $fines)
+{
+    $_SESSION['managed_fines'] = array_values($fines);
+}
+
+function can_manage_user(array $actor, array $target)
+{
+    return in_array($actor['role'] ?? '', ['admin', 'lib_director'], true)
+        && (int)($actor['id'] ?? 0) !== (int)($target['id'] ?? -1)
+        && ($target['role'] ?? '') !== 'lib_director'
+        && (($target['role'] ?? '') !== 'admin' || ($actor['role'] ?? '') === 'lib_director');
+}
+
+function public_registration_role()
+{
+    return 'member';
 }
 
 /* ---------- helpers ---------- */
@@ -84,6 +117,10 @@ function menu_for($role)
             ['Manage fines',  'fines.php',        'manage fines'],
             ['Reports',       'reports.php',      'reports'],
             ['All loans',     'all_loans.php',    'reports'],
+        ],
+        'lib_director' => [
+            ['Dashboard', 'dashboard.php', 'Dashboard'],
+            ['Manage users', 'manage_users.php', 'manage users'],
         ],
         'librarian' => [
             ['Dashboard',          'dashboard.php',    'Dashboard'],

@@ -1,6 +1,6 @@
 # Library Management System
 
-The PHP catalog uses MySQL for book management and search. Other modules retain prototype data and session accounts. Use index.php for the working catalog. The separate index.html demo uses sample data.
+The PHP catalog, authentication, reservations, inter-library requests, and dashboard statistics use MySQL. Other modules retain prototype data and session storage. Use `index.php` for the working application. The separate `index.html` demo uses sample data.
 
 [Phase II ERD, data design and tests](docs/phase2/catalog.md)
 
@@ -21,8 +21,9 @@ The PHP catalog uses MySQL for book management and search. Other modules retain 
 | admin | admin@library.test |
 | librarian | librarian@library.test |
 | member | member@library.test |
+| library director | director@library.test |
 
-Log out and log in with another account to see its menu. Accounts created through Register remain available only in the same browser session and disappear when that session expires or is cleared.
+Log out and log in with another account to see its menu.
 
 ## Folder structure
 
@@ -54,18 +55,11 @@ The PHP files can go in the repo root or a `src/` folder; agree on this with the
 
 ## MySQL setup
 
-<<<<<<< HEAD
-The default local connection uses 127.0.0.1, library_db and the XAMPP root account with a blank password. Set LIBRARY_DSN, LIBRARY_USER and LIBRARY_PASSWORD in the server environment to override these defaults. Keep demo credentials local.
-=======
-Reservations, inter-library requests, and dashboard statistics use MySQL. Start both Apache and MySQL in XAMPP, then import the schema before opening those pages. On an older `library_db`, run [database/upgrade_amr_features.sql](database/upgrade_amr_features.sql) once to add the partner-library and request-date fields; it preserves existing requests.
->>>>>>> origin/AMR
+The default local connection uses `127.0.0.1:3306`, `library_db`, and the XAMPP `root` account with a blank password. Set `LIBRARY_DSN`, `LIBRARY_USER` and `LIBRARY_PASSWORD` (for PDO modules) or `LIBRARY_DB_HOST`, `LIBRARY_DB_PORT`, `LIBRARY_DB_USER`, `LIBRARY_DB_PASSWORD`, and `LIBRARY_DB_NAME` (for MySQLi modules) in the server environment to override these defaults. Keep demo credentials local.
+
+On an older `library_db`, run [database/upgrade_amr_features.sql](database/upgrade_amr_features.sql) once to add the partner-library and request-date fields; it preserves existing requests.
 
 1. Start MySQL in XAMPP and open phpMyAdmin.
 2. Use a fresh instance or confirm that no existing database named `library_db` contains tables you need. The script creates tables and inserts sample rows and is intended for a first import only.
 3. Select **Import**, choose [database/library_db.sql](database/library_db.sql), and run the import. This creates the database and inserts demo users, books, reservations, and inter-library requests.
 4. Select `library_db` and run `SHOW TABLES;`. Expect seven tables including `menu_items`.
-<<<<<<< HEAD
-=======
-
-By default the app connects to XAMPP MySQL at `127.0.0.1:3306` as `root` with no password, using database `library_db`. For a different setup, set `LIBRARY_DB_HOST`, `LIBRARY_DB_PORT`, `LIBRARY_DB_USER`, `LIBRARY_DB_PASSWORD`, and `LIBRARY_DB_NAME` in the Apache environment. Other prototype pages still use sample/session data; this database integration covers reservation and inter-library workflows plus dashboard statistics.
->>>>>>> origin/AMR

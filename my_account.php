@@ -9,12 +9,24 @@ $ok     = false;
 
 if (posted()) {
     $name = trim($_POST['name'] ?? '');
+    $email = normalize_email_address($_POST['email'] ?? '');
     $new  = $_POST['new_password'] ?? '';
     if ($name === '')                       $errors[] = 'Name cannot be empty.';
+    if (!valid_library_email($email)) $errors[] = 'Enter a valid email address.';
+    foreach ($users as $candidate) if ((int)$candidate['id'] !== (int)$user['id'] && normalize_email_address($candidate['email']) === $email) { $errors[] = 'That email is already in use.'; break; }
     if ($new !== '' && input_character_count($new) < 4)    $errors[] = 'New password must be at least 4 characters.';
     if (input_character_count($new) > 20)               $errors[] = 'New password cannot be longer than 20 characters.';
     if (!$errors) {
-        $_SESSION['user']['name'] = $name;   // prototype: real version UPDATEs the users table
+        $_SESSION['user']['name'] = $name;
+        $_SESSION['user']['email'] = $email;
+        foreach ($users as &$candidate) {
+            if ((int)$candidate['id'] !== (int)$user['id']) continue;
+            $candidate['name'] = $name;
+            $candidate['email'] = $email;
+            if ($new !== '') $candidate['password_hash'] = password_hash($new, PASSWORD_DEFAULT);
+        }
+        unset($candidate);
+        save_users($users);
         $user = current_user();
         $ok   = true;
     }
@@ -36,7 +48,7 @@ include __DIR__ . '/includes/header.php';
             <label for="name">Full name</label>
             <input type="text" id="name" name="name" required value="<?= e($user['name']) ?>">
             <label for="email">Email</label>
-            <input type="email" id="email" value="<?= e($user['email']) ?>" disabled>
+            <input type="email" id="email" name="email" maxlength="254" required value="<?= e($user['email']) ?>">
             <label for="new_password">New password <span class="help">(leave empty to keep it)</span></label>
             <input type="password" id="new_password" name="new_password" minlength="4" maxlength="20">
             <button type="submit" style="margin-top:16px">Save changes</button>

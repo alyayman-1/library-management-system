@@ -71,6 +71,14 @@ $pending_ill   = count(array_filter($interlibrary_requests, fn($r) => $r['status
         </div>
     </div>
 
+<?php elseif ($role === 'lib_director'): ?>
+    <div class="grid grid-4">
+        <div class="card stat"><div class="num"><?= count($users) ?></div><div class="label">User accounts</div></div>
+        <div class="card stat"><div class="num"><?= count(array_filter($users, fn($u) => $u['status'] === 'active')) ?></div><div class="label">Active accounts</div></div>
+        <div class="card stat"><div class="num"><?= count(array_filter($users, fn($u) => $u['status'] === 'blocked')) ?></div><div class="label">Blocked accounts</div></div>
+    </div>
+    <div class="card"><h2>User management</h2><p>Manage roles and account access for library users.</p><a class="btn" href="manage_users.php">Manage users</a></div>
+
 <?php elseif ($role === 'librarian'): ?>
     <div class="grid grid-4">
         <div class="card stat"><div class="num"><?= $active_loans ?></div><div class="label">Books on loan</div></div>

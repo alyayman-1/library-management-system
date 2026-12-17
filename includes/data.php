@@ -12,11 +12,20 @@ $users = [
     ['id' => 3, 'name' => 'Mona Member',     'email' => 'member@library.test',    'password' => '1234', 'role' => 'member',    'status' => 'active'],
     ['id' => 4, 'name' => 'Khaled Hassan',   'email' => 'khaled@library.test',    'password' => '1234', 'role' => 'member',    'status' => 'active'],
     ['id' => 5, 'name' => 'Laila Youssef',   'email' => 'laila@library.test',     'password' => '1234', 'role' => 'member',    'status' => 'blocked'],
+    ['id' => 6, 'name' => 'Library Director','email' => 'director@library.test',  'password' => '1234', 'role' => 'lib_director', 'status' => 'active'],
 ];
 
 // Newly registered prototype accounts exist only for this PHP session.
 foreach ($_SESSION['registered_users'] ?? [] as $registered_user) {
     $users[] = $registered_user;
+}
+foreach ($_SESSION['managed_users'] ?? [] as $managed_user) {
+    $found = false;
+    foreach ($users as &$existing_user) {
+        if ((int) $existing_user['id'] === (int) $managed_user['id']) { $existing_user = $managed_user; $found = true; break; }
+    }
+    unset($existing_user);
+    if (!$found) $users[] = $managed_user;
 }
 
 // Share the same inventory across the PHP pages.
@@ -45,6 +54,7 @@ $fines = [
     ['id' => 2, 'loan_id' => 4, 'user_id' => 4, 'amount' => 5.00,  'status' => 'paid'],
     ['id' => 3, 'loan_id' => 5, 'user_id' => 5, 'amount' => 15.00, 'status' => 'unpaid'],
 ];
+$fines = $_SESSION['managed_fines'] ?? $fines;
 
 // reservations (status: waiting, ready, cancelled)
 $reservations = $_SESSION['reservations'] ?? [
