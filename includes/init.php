@@ -257,7 +257,16 @@ function user_save_message($result, $action)
 
 function save_fines(array $fines)
 {
+    if ($db = library_pdo()) {
+        try {
+            $statement = $db->prepare('UPDATE fines SET status=:status WHERE id=:id');
+            foreach ($fines as $fine) $statement->execute([':status'=>$fine['status'], ':id'=>(int)$fine['id']]);
+            unset($_SESSION['managed_fines']);
+            return 'database';
+        } catch (Throwable $error) { return 'failed'; }
+    }
     $_SESSION['managed_fines'] = array_values($fines);
+    return 'session';
 }
 
 function can_manage_user(array $actor, array $target)

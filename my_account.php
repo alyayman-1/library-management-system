@@ -17,28 +17,48 @@ if (posted()) {
     if ($new !== '' && input_character_count($new) < 4)    $errors[] = 'New password must be at least 4 characters.';
     if (input_character_count($new) > 20)               $errors[] = 'New password cannot be longer than 20 characters.';
     if (!$errors) {
-        $_SESSION['user']['name'] = $name;
-        $_SESSION['user']['email'] = $email;
-        foreach ($users as &$candidate) {
-            if ((int)$candidate['id'] !== (int)$user['id']) continue;
-            $candidate['name'] = $name;
-            $candidate['email'] = $email;
-            if ($new !== '') $candidate['password_hash'] = password_hash($new, PASSWORD_DEFAULT);
+        $db = library_pdo();
+        if ($db) {
+            try {
+                $sql = $new === ''
+                    ? 'UPDATE users SET name=:name,email=:email WHERE id=:id'
+                    : 'UPDATE users SET name=:name,email=:email,password_hash=:password_hash WHERE id=:id';
+                $params = [':name'=>$name, ':email'=>$email, ':id'=>(int)$user['id']];
+                if ($new !== '') $params[':password_hash'] = password_hash($new, PASSWORD_DEFAULT);
+                $db->prepare($sql)->execute($params);
+            } catch (Throwable $error) {
+                $errors[] = 'Your changes could not be saved. Check the account details and try again.';
+            }
         }
-        unset($candidate);
-        save_users($users);
+        if ($errors) { $_SESSION['user']['name'] = $user['name']; $_SESSION['user']['email'] = $user['email']; }
+        else {
+            foreach ($users as &$candidate) {
+                if ((int)$candidate['id'] !== (int)$user['id']) continue;
+                $candidate['name'] = $name;
+                $candidate['email'] = $email;
+                if ($new !== '') $candidate['password_hash'] = password_hash($new, PASSWORD_DEFAULT);
+            }
+            unset($candidate);
+            $_SESSION['user']['name'] = $name;
+            $_SESSION['user']['email'] = $email;
+            if (!$db) $_SESSION['managed_users'] = $users;
+        }
         $user = current_user();
-        $ok   = true;
+        $ok   = !$errors;
     }
 }
 
-$my_loans = array_filter($loans, fn($l) => $l['user_id'] === $user['id']);
-$my_owed  = array_sum(array_map(fn($f) => ($f['user_id'] === $user['id'] && $f['status'] === 'unpaid') ? $f['amount'] : 0, $fines));
+$my_loans = array_filter($loans, fn($l) => (int)$l['user_id'] === (int)$user['id']);
+$my_owed  = array_sum(array_map(fn($f) => ((int)$f['user_id'] === (int)$user['id'] && $f['status'] === 'unpaid') ? $f['amount'] : 0, $fines));
+$my_requests = [];
+if ($db = library_pdo()) {
+    try { $stmt = $db->prepare('SELECT id,title,partner_library,requested_on,status FROM interlibrary_requests WHERE user_id=? ORDER BY requested_on DESC,id DESC'); $stmt->execute([(int)$user['id']]); $my_requests = $stmt->fetchAll(); } catch (Throwable $error) {}
+}
 
 $page_title = 'My account';
 include __DIR__ . '/includes/header.php';
 ?>
-<?php if ($ok): ?><div class="alert alert-success">Account updated (prototype).</div><?php endif; ?>
+<?php if ($ok): ?><div class="alert alert-success">Account details saved.</div><?php endif; ?>
 <?php foreach ($errors as $err): ?><div class="alert alert-error"><?= e($err) ?></div><?php endforeach; ?>
 
 <div class="grid grid-2">
@@ -64,4 +84,9 @@ include __DIR__ . '/includes/header.php';
         </div>
     </div>
 </div>
+<h2>Inter-library requests</h2>
+<div class="table-wrap"><table><tr><th>Book</th><th>Partner library</th><th>Requested on</th><th>Status</th></tr>
+<?php foreach ($my_requests as $request): ?><tr><td><?= e($request['title']) ?></td><td><?= e($request['partner_library']) ?></td><td><?= e($request['requested_on']) ?></td><td><span class="badge st-<?= e($request['status']) ?>"><?= e($request['status']) ?></span></td></tr><?php endforeach; ?>
+<?php if (!$my_requests): ?><tr><td colspan="4">No inter-library requests are linked to your account.</td></tr><?php endif; ?>
+</table></div>
 <?php include __DIR__ . '/includes/footer.php'; ?>

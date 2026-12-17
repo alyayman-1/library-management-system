@@ -11,14 +11,26 @@ $field = is_string($_GET['field'] ?? null) ? $_GET['field'] : 'all';
 $only_a = isset($_GET['available']);
 $results = Catalog::search($books, $q, $field, $only_a);
 
-$reserved = isset($_GET['reserved']) ? (int)$_GET['reserved'] : 0;
+$notice = '';
+$notice_type = 'success';
+if (posted() && $role === 'member') {
+    $book_id = filter_var($_POST['book_id'] ?? null, FILTER_VALIDATE_INT) ?: 0;
+    $book = find_by_id($books, $book_id);
+    if (!$book || !create_book_reservation((int)$user['id'], $book_id)) {
+        $notice = 'Reservation could not be created. The book may be available or you may already have an active reservation.';
+        $notice_type = 'error';
+    } else {
+        $notice = 'Reservation created for "' . $book['title'] . '".';
+        if ($db = library_pdo()) {
+            try { $reservations = $db->query('SELECT id,book_id,user_id,reserved_on,status FROM reservations ORDER BY id DESC')->fetchAll(); } catch (Throwable $e) {}
+        }
+    }
+}
 
 $page_title = $role === 'librarian' ? 'Search (assist a member)' : 'Search catalog';
 include __DIR__ . '/includes/header.php';
 ?>
-<?php if ($reserved): ?>
-    <div class="alert alert-success">"<?= e(book_title($reserved)) ?>" reserved (prototype).</div>
-<?php endif; ?>
+<?php if ($notice): ?><div class="alert alert-<?= e($notice_type) ?>"><?= e($notice) ?><?php if ($notice_type === 'success'): ?> <a href="reservations.php">View your reservations</a>.<?php endif; ?></div><?php endif; ?>
 
 <form method="get" action="search.php" class="toolbar">
     <input type="text" name="q" placeholder="Type a title, author or ISBN" value="<?= e($q) ?>">
@@ -50,7 +62,10 @@ include __DIR__ . '/includes/header.php';
                 </td>
                 <td>
                     <?php if ($role === 'member' && !$in): ?>
-                        <a class="btn btn-small" href="search.php?reserved=<?= (int)$b['id'] ?>">Reserve</a>
+                        <form method="post" action="search.php?q=<?= rawurlencode($q) ?>&amp;field=<?= rawurlencode($field) ?><?= $only_a ? '&amp;available=1' : '' ?>">
+                            <input type="hidden" name="book_id" value="<?= (int)$b['id'] ?>">
+                            <button class="btn-small" type="submit">Reserve</button>
+                        </form>
                     <?php elseif ($role === 'librarian' && $in): ?>
                         <a class="btn btn-small" href="checkout.php?book_id=<?= (int)$b['id'] ?>">Check out</a>
                     <?php elseif ($role === 'librarian'): ?>

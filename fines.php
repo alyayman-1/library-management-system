@@ -21,13 +21,17 @@ if (posted()) {
     elseif ($role === 'admin' && !in_array($action, ['paid','waive'], true)) $errors[] = 'Unknown action.';
     else {
         $fines[$fine_index]['status'] = $action === 'waive' ? 'waived' : 'paid';
-        save_fines($fines);
-        $notice = $action === 'waive' ? 'Fine waived.' : ($action === 'pay' ? 'Payment received. Fine marked as paid.' : 'Fine marked as paid.');
+        if (save_fines($fines) === 'failed') {
+            $fines[$fine_index]['status'] = 'unpaid';
+            $errors[] = 'The fine update could not be saved. Refresh and try again.';
+        } else {
+            $notice = $action === 'waive' ? 'Fine waived.' : ($action === 'pay' ? 'Payment received. Fine marked as paid.' : 'Fine marked as paid.');
+        }
     }
 }
 
 $list = $role === 'member'
-    ? array_filter($fines, fn($f) => $f['user_id'] === $user['id'])
+    ? array_filter($fines, fn($f) => (int)$f['user_id'] === (int)$user['id'])
     : $fines;
 $unpaid_sum = array_sum(array_map(fn($f) => $f['status'] === 'unpaid' ? $f['amount'] : 0, $list));
 

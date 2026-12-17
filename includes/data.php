@@ -64,7 +64,7 @@ $loans = $_SESSION['managed_loans'] ?? $loans;
 if ($db = library_pdo()) {
     try {
         $rows = $db->query('SELECT id,book_id,user_id,loan_date,due_date,return_date,status FROM loans ORDER BY id DESC')->fetchAll();
-        if ($rows) $loans = $rows;
+        $loans = $rows;
     } catch (Throwable $error) {}
 }
 foreach ($loans as &$loan) {
@@ -80,7 +80,7 @@ $fines = [
 ];
 $fines = $_SESSION['managed_fines'] ?? ($_SESSION['library_fines'] ?? $fines);
 if ($db = library_pdo()) {
-    try { $rows = $db->query('SELECT id,loan_id,user_id,amount,status FROM fines ORDER BY id DESC')->fetchAll(); if ($rows) $fines = $rows; } catch (Throwable $error) {}
+    try { $rows = $db->query('SELECT id,loan_id,user_id,amount,status FROM fines ORDER BY id DESC')->fetchAll(); $fines = $rows; } catch (Throwable $error) {}
 }
 
 // reservations (status: waiting, ready, cancelled, fulfilled)
@@ -91,7 +91,7 @@ $reservations = $_SESSION['reservations'] ?? [
 ];
 $reservations = $_SESSION['managed_reservations'] ?? $reservations;
 if ($db = library_pdo()) {
-    try { $rows = $db->query('SELECT id,book_id,user_id,reserved_on,status FROM reservations ORDER BY id DESC')->fetchAll(); if ($rows) $reservations = $rows; } catch (Throwable $error) {}
+    try { $rows = $db->query('SELECT id,book_id,user_id,reserved_on,status FROM reservations ORDER BY id DESC')->fetchAll(); $reservations = $rows; } catch (Throwable $error) {}
 }
 
 // interlibrary_requests (status: pending, approved, received, rejected)
