@@ -3,24 +3,25 @@
 require_once __DIR__ . '/includes/init.php';
 require_login(['librarian']);
 
-$errors  = [];
+$errors = [];
 $success = '';
 $sel_book = (int)($_GET['book_id'] ?? $_POST['book_id'] ?? 0);
+$sel_user = (int)($_POST['user_id'] ?? 0);
 
 if (posted()) {
-    $user_id = (int)($_POST['user_id'] ?? 0);
-    $book    = find_by_id($books, $sel_book);
-    $member  = find_by_id($users, $user_id);
-
-    if (!$member || $member['role'] !== 'member') $errors[] = 'Choose a member.';
-    elseif ($member['status'] === 'blocked')      $errors[] = 'This member is blocked and cannot borrow.';
-    if (!$book)                                   $errors[] = 'Choose a book.';
-    elseif ($book['available_copies'] < 1)        $errors[] = 'No copies available. Offer a reservation instead.';
+    $member = find_by_id($users, $sel_user);
+    if (!$member || $member['role'] !== 'member') $errors[] = 'Choose a valid member.';
+    elseif ($member['status'] === 'blocked') $errors[] = 'This member is blocked and cannot borrow.';
+    if (!find_by_id($books, $sel_book)) $errors[] = 'Choose a valid book.';
 
     if (!$errors) {
-        $due     = date('Y-m-d', strtotime('+14 days'));
-        // real version: create a row in loans, then available_copies = available_copies - 1
-        $success = 'Checked out "' . $book['title'] . '" to ' . $member['name'] . '. Due date: ' . $due . ' (prototype).';
+        $result = circulation_checkout($books, $loans, $sel_book, $sel_user);
+        if (!$result['success']) $errors[] = $result['error'];
+        else {
+            $_SESSION['library_books'] = $books;
+            $_SESSION['library_loans'] = $loans;
+            $success = 'Checked out "' . book_title($sel_book) . '" to ' . $member['name'] . '. Due date: ' . $result['loan']['due_date'] . '.';
+        }
     }
 }
 
@@ -36,7 +37,9 @@ include __DIR__ . '/includes/header.php';
         <select id="user_id" name="user_id" required>
             <option value="">- choose a member -</option>
             <?php foreach ($users as $u): if ($u['role'] !== 'member') continue; ?>
-                <option value="<?= (int)$u['id'] ?>"><?= e($u['name']) ?> (<?= e($u['email']) ?>)<?= $u['status'] === 'blocked' ? ' - blocked' : '' ?></option>
+                <option value="<?= (int)$u['id'] ?>" <?= $sel_user === (int)$u['id'] ? 'selected' : '' ?>>
+                    <?= e($u['name']) ?> (<?= e($u['email']) ?>)<?= $u['status'] === 'blocked' ? ' - blocked' : '' ?>
+                </option>
             <?php endforeach; ?>
         </select>
 
@@ -50,7 +53,6 @@ include __DIR__ . '/includes/header.php';
             <?php endforeach; ?>
         </select>
         <div class="help">Loan period is 14 days.</div>
-
         <div class="actions" style="margin-top:20px">
             <button type="submit">Check out</button>
             <a class="btn btn-secondary" href="dashboard.php">Cancel</a>

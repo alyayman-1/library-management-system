@@ -1,10 +1,13 @@
 <?php
-// PAGE: All loans | Who: admin (reports), librarian (checkout and return) | Features: reports, checkout and return
+// PAGE: All loans | Who: admin and librarian | Features: reports, checkout and return
 require_once __DIR__ . '/includes/init.php';
 require_login(['admin', 'librarian']);
 
+$allowedFilters = ['all', 'active', 'overdue', 'returned'];
 $filter = $_GET['status'] ?? 'all';
-$list   = array_filter($loans, fn($l) => $filter === 'all' || $l['status'] === $filter);
+if (!in_array($filter, $allowedFilters, true)) $filter = 'all';
+$list = array_filter($loans, fn($l) => $filter === 'all' || $l['status'] === $filter);
+usort($list, fn($a, $b) => (int)$b['id'] <=> (int)$a['id']);
 
 $page_title = 'All loans';
 include __DIR__ . '/includes/header.php';
@@ -12,16 +15,15 @@ include __DIR__ . '/includes/header.php';
 <form method="get" action="all_loans.php" class="toolbar">
     <label for="status" style="margin:0">Show:</label>
     <select name="status" id="status" onchange="this.form.submit()">
-        <?php foreach (['all', 'active', 'overdue', 'returned'] as $s): ?>
-            <option value="<?= $s ?>" <?= $filter === $s ? 'selected' : '' ?>><?= ucfirst($s) ?></option>
+        <?php foreach ($allowedFilters as $s): ?>
+            <option value="<?= e($s) ?>" <?= $filter === $s ? 'selected' : '' ?>><?= e(ucfirst($s)) ?></option>
         <?php endforeach; ?>
     </select>
     <noscript><button type="submit">Filter</button></noscript>
 </form>
-
 <div class="table-wrap">
     <table>
-        <tr><th>Loan</th><th>Member</th><th>Book</th><th>Borrowed on</th><th>Due date</th><th>Status</th><th>Action</th></tr>
+        <tr><th>Loan</th><th>Member</th><th>Book</th><th>Borrowed on</th><th>Due date</th><th>Returned on</th><th>Status</th><th>Action</th></tr>
         <?php foreach ($list as $l): ?>
             <tr>
                 <td>#<?= (int)$l['id'] ?></td>
@@ -29,6 +31,7 @@ include __DIR__ . '/includes/header.php';
                 <td><?= e(book_title($l['book_id'])) ?></td>
                 <td><?= e($l['loan_date']) ?></td>
                 <td><?= e($l['due_date']) ?></td>
+                <td><?= e($l['return_date'] ?? '-') ?></td>
                 <td><span class="badge st-<?= e($l['status']) ?>"><?= e($l['status']) ?></span></td>
                 <td>
                     <?php if (current_user()['role'] === 'librarian' && $l['status'] !== 'returned'): ?>
@@ -37,7 +40,6 @@ include __DIR__ . '/includes/header.php';
                 </td>
             </tr>
         <?php endforeach; ?>
-        <?php if (!$list): ?><tr><td colspan="7">No loans found.</td></tr><?php endif; ?>
+        <?php if (!$list): ?><tr><td colspan="8">No loans found.</td></tr><?php endif; ?>
     </table>
 </div>
-<?php include __DIR__ . '/includes/footer.php'; ?>
