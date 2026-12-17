@@ -13,11 +13,12 @@ if (posted() || isset($_GET['loan_id'])) {
     $loan = find_by_id($loans, $_POST['loan_id'] ?? $_GET['loan_id']);
     if (!$loan || $loan['user_id'] !== $user['id']) {
         $notice = 'Loan not found.'; $kind = 'error';
-    } elseif ($loan['status'] === 'overdue') {
+    } elseif ($loan['status'] === 'overdue' || $loan['due_date'] < date('Y-m-d')) {
         $notice = 'Overdue books cannot be renewed. Please return the book first.'; $kind = 'error';
     } else {
-        $new_due = date('Y-m-d', strtotime($loan['due_date'] . ' +14 days'));
-        $notice  = 'Renewed "' . book_title($loan['book_id']) . '". New due date: ' . $new_due . ' (prototype).';
+        $new_due = renew_book_loan((int)$loan['id'], (int)$user['id']);
+        if (!$new_due) { $notice = 'The renewal could not be saved.'; $kind = 'error'; }
+        else $notice = 'Renewed "' . book_title($loan['book_id']) . '". New due date: ' . $new_due . '.';
     }
 }
 

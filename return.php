@@ -15,13 +15,17 @@ if (posted()) {
     if (!$loan || $loan['status'] === 'returned') {
         $error = 'Choose a loan that is still open.';
     } else {
-        $fine_amount = calculate_fine_amount($loan['due_date'], date('Y-m-d'), FINE_PER_DAY);
+        $result = return_book_loan($sel_loan);
+        if (!$result) {
+            $error = 'The return could not be saved. Refresh the page and try again.';
+        } else {
+        $fine_amount = $result['amount'];
         $late_days = (int) round($fine_amount / FINE_PER_DAY);
         $success   = 'Returned "' . book_title($loan['book_id']) . '". ';
         $success  .= $late_days > 0
-            ? 'It is ' . $late_days . ' day(s) late: fine of ' . number_format($fine_amount, 2) . ' EGP created (prototype).'
+            ? 'It is ' . $late_days . ' day(s) late: fine of ' . number_format($fine_amount, 2) . ' EGP created.'
             : 'Returned on time, no fine.';
-        // real version: set return_date, available_copies + 1, insert into fines if late
+        }
     }
 }
 

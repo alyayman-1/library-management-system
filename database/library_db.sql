@@ -49,7 +49,7 @@ CREATE TABLE reservations (
   book_id INT NOT NULL,
   user_id INT NOT NULL,
   reserved_on DATE NOT NULL,
-  status ENUM('waiting','ready','cancelled') NOT NULL DEFAULT 'waiting',
+  status ENUM('waiting','ready','cancelled','fulfilled') NOT NULL DEFAULT 'waiting',
   FOREIGN KEY (book_id) REFERENCES books(id),
   FOREIGN KEY (user_id) REFERENCES users(id)
 ) ENGINE=InnoDB;

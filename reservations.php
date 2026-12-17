@@ -10,11 +10,15 @@ $notice = '';
 if (posted()) {
     $action = $_POST['action'] ?? '';
     if ($action === 'reserve') {
-        $notice = 'Reserved "' . book_title($_POST['book_id'] ?? 0) . '" (prototype).';
-    } elseif ($action === 'cancel') {
-        $notice = 'Reservation cancelled (prototype).';
-    } elseif ($action === 'ready') {
-        $notice = 'Marked as ready for pickup. The member will be told (prototype).';
+        $book_id = (int)($_POST['book_id'] ?? 0);
+        $book = find_by_id($books, $book_id);
+        if ($role !== 'member' || !$book || !create_book_reservation((int)$user['id'], $book_id)) $notice = 'Reservation failed. Choose an unavailable book, and avoid duplicate active reservations.';
+        else $notice = 'Reservation created for "' . e($book['title']) . '".';
+    } elseif (in_array($action, ['cancel','ready'], true)) {
+        $reservation_id = (int)($_POST['reservation_id'] ?? 0);
+        if (update_book_reservation($reservation_id, $action, (int)$user['id'], $role)) {
+            $notice = $action === 'ready' ? 'Reservation is ready for pickup.' : 'Reservation cancelled.';
+        } else $notice = $action === 'ready' ? 'Could not mark ready. Make sure a copy is available.' : 'Could not cancel this reservation.';
     }
 }
 
@@ -59,18 +63,20 @@ include __DIR__ . '/includes/header.php';
                 <td><?= e($r['reserved_on']) ?></td>
                 <td><span class="badge st-<?= e($r['status']) ?>"><?= e($r['status']) ?></span></td>
                 <td class="actions">
-                    <?php if ($r['status'] !== 'cancelled'): ?>
+                    <?php if (in_array($r['status'], ['waiting','ready'], true)): ?>
                         <?php if ($role === 'librarian' && $r['status'] === 'waiting'): ?>
                             <form method="post" action="reservations.php">
                                 <input type="hidden" name="action" value="ready">
+                                <input type="hidden" name="reservation_id" value="<?= (int)$r['id'] ?>">
                                 <button class="btn-small" type="submit">Mark ready</button>
                             </form>
                         <?php endif; ?>
                         <form method="post" action="reservations.php" onsubmit="return confirm('Cancel this reservation?');">
                             <input type="hidden" name="action" value="cancel">
+                            <input type="hidden" name="reservation_id" value="<?= (int)$r['id'] ?>">
                             <button class="btn-small btn-danger" type="submit">Cancel</button>
                         </form>
-                    <?php else: ?>-<?php endif; ?>
+                    <?php elseif ($r['status'] === 'fulfilled'): ?>Checked out<?php else: ?>-<?php endif; ?>
                 </td>
             </tr>
         <?php endforeach; ?>

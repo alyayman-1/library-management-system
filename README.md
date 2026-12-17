@@ -1,7 +1,7 @@
 # Library System - Phase 1 UI Prototype (Ali)
 
 A PHP prototype of all pages, with menus for admin, library director, librarian and member.
-It uses sample data by default. When MySQL is running and `library_db` is imported, user registrations and user-management changes are stored in the database so admins and the Library Director see the same accounts.
+It uses sample data by default. When MySQL is running and `library_db` is imported, user registrations, loans, fines, and reservations are stored in the database and shared by staff and members.
 
 ## Run it with XAMPP + VS Code
 
@@ -54,14 +54,14 @@ The PHP files can go in the repo root or a `src/` folder; agree on this with the
 
 ## Optional MySQL setup
 
-Most PHP pages still use sample arrays. User registrations and user-management changes use MySQL when available; otherwise they remain in the current browser session.
+Catalog, user, loan, fine, and reservation changes use MySQL when available; otherwise the prototype keeps changes in the current browser session.
 
 1. Start MySQL in XAMPP and open phpMyAdmin.
 2. Use a fresh instance or confirm that no existing database named `library_db` contains tables you need. The script creates tables and inserts sample rows and is intended for a first import only.
 3. Select **Import**, choose [database/library_db.sql](database/library_db.sql), and run the import.
 4. Select `library_db` and run `SHOW TABLES;`. Expect seven tables including `menu_items`.
 
-For a database created before the Library Director role was added, run [database/migrations/20261217_add_library_director.sql](database/migrations/20261217_add_library_director.sql) in phpMyAdmin. It adds the role and demo account (`director@library.test`, password `1234`) without duplicating an account with that email.
+For an existing database, run [database/migrations/20261217_add_library_director.sql](database/migrations/20261217_add_library_director.sql) in phpMyAdmin. It adds the Library Director role and demo account (`director@library.test`, password `1234`) and the fulfilled reservation status needed when a ready reservation is checked out.
 
 ## How it will connect in phase 2
 

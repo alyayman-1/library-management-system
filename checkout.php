@@ -15,12 +15,12 @@ if (posted()) {
     if (!$member || $member['role'] !== 'member') $errors[] = 'Choose a member.';
     elseif ($member['status'] === 'blocked')      $errors[] = 'This member is blocked and cannot borrow.';
     if (!$book)                                   $errors[] = 'Choose a book.';
-    elseif ($book['available_copies'] < 1)        $errors[] = 'No copies available. Offer a reservation instead.';
+    elseif ($book['available_copies'] < 1 && !book_has_ready_reservation($book['id'])) $errors[] = 'No copy is available for checkout to this member.';
 
     if (!$errors) {
-        $due     = date('Y-m-d', strtotime('+14 days'));
-        // real version: create a row in loans, then available_copies = available_copies - 1
-        $success = 'Checked out "' . $book['title'] . '" to ' . $member['name'] . '. Due date: ' . $due . ' (prototype).';
+        $loan = checkout_book($user_id, $sel_book);
+        if (!$loan) $errors[] = 'Checkout failed. No copy is available, or the database could not save the loan.';
+        else $success = 'Checked out "' . $book['title'] . '" to ' . $member['name'] . '. Due date: ' . $loan['due_date'] . '.';
     }
 }
 
@@ -43,9 +43,9 @@ include __DIR__ . '/includes/header.php';
         <label for="book_id">Book</label>
         <select id="book_id" name="book_id" required>
             <option value="">- choose a book -</option>
-            <?php foreach ($books as $b): ?>
+            <?php foreach ($books as $b): if ($b['available_copies'] < 1 && !book_has_ready_reservation((int)$b['id'])) continue; ?>
                 <option value="<?= (int)$b['id'] ?>" <?= $sel_book === (int)$b['id'] ? 'selected' : '' ?>>
-                    <?= e($b['title']) ?> (<?= (int)$b['available_copies'] ?> available)
+                    <?= e($b['title']) ?> (<?= (int)$b['available_copies'] ?> available<?= book_has_ready_reservation((int)$b['id']) ? ', ready reservation' : '' ?>)
                 </option>
             <?php endforeach; ?>
         </select>

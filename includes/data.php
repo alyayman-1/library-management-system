@@ -51,6 +51,10 @@ $books = [
     ['id' => 5, 'title' => 'Learning PHP, MySQL & JavaScript', 'author' => 'Robin Nixon',   'isbn' => '9781491978917', 'total_copies' => 4, 'available_copies' => 2, 'category' => 'Web Development'],
     ['id' => 6, 'title' => 'The Pragmatic Programmer',   'author' => 'Andrew Hunt',         'isbn' => '9780135957059', 'total_copies' => 2, 'available_copies' => 0, 'category' => 'Programming'],
 ];
+$books = $_SESSION['managed_books'] ?? $books;
+if ($db = library_db()) {
+    try { $rows = $db->query('SELECT id,title,author,isbn,total_copies,available_copies,category FROM books ORDER BY id')->fetchAll(); if ($rows) $books = $rows; } catch (Throwable $error) {}
+}
 
 // loans (status: active, returned, overdue)
 $loans = [
@@ -60,6 +64,17 @@ $loans = [
     ['id' => 4, 'book_id' => 2, 'user_id' => 4, 'loan_date' => '2026-09-20', 'due_date' => '2026-10-04', 'return_date' => '2026-10-09', 'status' => 'returned'],
     ['id' => 5, 'book_id' => 6, 'user_id' => 5, 'loan_date' => '2026-09-28', 'due_date' => '2026-10-12', 'return_date' => null,         'status' => 'overdue'],
 ];
+$loans = $_SESSION['managed_loans'] ?? $loans;
+if ($db = library_db()) {
+    try {
+        $rows = $db->query('SELECT id,book_id,user_id,loan_date,due_date,return_date,status FROM loans ORDER BY id DESC')->fetchAll();
+        if ($rows) $loans = $rows;
+    } catch (Throwable $error) {}
+}
+foreach ($loans as &$loan) {
+    if ($loan['status'] === 'active' && $loan['due_date'] < date('Y-m-d')) $loan['status'] = 'overdue';
+}
+unset($loan);
 
 // fines (one loan has zero or one fine)
 $fines = [
@@ -68,6 +83,9 @@ $fines = [
     ['id' => 3, 'loan_id' => 5, 'user_id' => 5, 'amount' => 15.00, 'status' => 'unpaid'],
 ];
 $fines = $_SESSION['managed_fines'] ?? $fines;
+if ($db = library_db()) {
+    try { $rows = $db->query('SELECT id,loan_id,user_id,amount,status FROM fines ORDER BY id DESC')->fetchAll(); if ($rows) $fines = $rows; } catch (Throwable $error) {}
+}
 
 // reservations (status: waiting, ready, cancelled)
 $reservations = [
@@ -75,6 +93,10 @@ $reservations = [
     ['id' => 2, 'book_id' => 6, 'user_id' => 4, 'reserved_on' => '2026-10-14', 'status' => 'waiting'],
     ['id' => 3, 'book_id' => 4, 'user_id' => 3, 'reserved_on' => '2026-10-15', 'status' => 'ready'],
 ];
+$reservations = $_SESSION['managed_reservations'] ?? $reservations;
+if ($db = library_db()) {
+    try { $rows = $db->query('SELECT id,book_id,user_id,reserved_on,status FROM reservations ORDER BY id DESC')->fetchAll(); if ($rows) $reservations = $rows; } catch (Throwable $error) {}
+}
 
 // interlibrary_requests (status: pending, approved, received, rejected)
 $interlibrary_requests = [
