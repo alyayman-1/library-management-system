@@ -1,11 +1,11 @@
 # Library System - Phase 1 UI Prototype (Ali)
 
-A PHP prototype of all pages, with a different menu for admin, librarian and member.
-It uses sample data and session-only registered accounts (no live database connection yet), so every page works right away.
+A PHP prototype of all pages, with menus for admin, library director, librarian and member.
+It uses sample data by default. When MySQL is running and `library_db` is imported, user registrations and user-management changes are stored in the database so admins and the Library Director see the same accounts.
 
 ## Run it with XAMPP + VS Code
 
-1. Install and open **XAMPP**, then click **Start** next to **Apache** (MySQL is not needed yet).
+1. Install and open **XAMPP**, then click **Start** next to **Apache**. Start **MySQL** too to share accounts across sessions.
 2. Copy the whole `library-management-system` folder into `C:\xampp\htdocs\`
    (result: `C:\xampp\htdocs\library-management-system\login.php`).
 3. Open VS Code: **File > Open Folder...** and choose `C:\xampp\htdocs\library-management-system`.
@@ -22,7 +22,7 @@ It uses sample data and session-only registered accounts (no live database conne
 | member | member@library.test |
 | library director | director@library.test |
 
-Log out and log in with another account to see its menu. Accounts created through Register remain available only in the same browser session and disappear when that session expires or is cleared.
+Log out and log in with another account to see its menu. If MySQL is unavailable, accounts created through Register remain available only in the same browser session.
 
 ## Folder structure
 
@@ -54,7 +54,7 @@ The PHP files can go in the repo root or a `src/` folder; agree on this with the
 
 ## Optional MySQL setup
 
-The PHP pages still use sample arrays. Importing the schema alone will not make changes persist.
+Most PHP pages still use sample arrays. User registrations and user-management changes use MySQL when available; otherwise they remain in the current browser session.
 
 1. Start MySQL in XAMPP and open phpMyAdmin.
 2. Use a fresh instance or confirm that no existing database named `library_db` contains tables you need. The script creates tables and inserts sample rows and is intended for a first import only.

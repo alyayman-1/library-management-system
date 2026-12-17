@@ -24,7 +24,9 @@ if (posted()) {
         if (!$errors) {
             $next_id = $users ? max(array_column($users, 'id')) + 1 : 1;
             $users[] = ['id'=>$next_id,'name'=>$name,'email'=>$email,'password_hash'=>password_hash($password, PASSWORD_DEFAULT),'role'=>$role,'status'=>'active'];
-            save_users($users); $notice = 'User added successfully.';
+            $message = user_save_message(save_users($users), 'User added');
+            if ($message === null) $errors[] = 'The database could not save this user. Check the database schema and try again.';
+            else $notice = $message;
         }
     } elseif ($index === null) {
         $errors[] = 'User not found. Refresh and try again.';
@@ -35,10 +37,17 @@ if (posted()) {
     } elseif ($action === 'role') {
         $role = $_POST['role'] ?? '';
         if (!in_array($role, ROLES_LIST, true)) $errors[] = 'Choose a valid role.';
-        else { $users[$index]['role'] = $role; save_users($users); $notice = 'Role updated.'; }
+        else {
+            $users[$index]['role'] = $role;
+            $message = user_save_message(save_users($users), 'Role updated');
+            if ($message === null) $errors[] = 'The database could not save this role change.';
+            else $notice = $message;
+        }
     } elseif ($action === 'block' || $action === 'unblock') {
         $users[$index]['status'] = $action === 'block' ? 'blocked' : 'active';
-        save_users($users); $notice = $action === 'block' ? 'User blocked.' : 'User unblocked.';
+        $message = user_save_message(save_users($users), $action === 'block' ? 'User blocked' : 'User unblocked');
+        if ($message === null) $errors[] = 'The database could not save this account status change.';
+        else $notice = $message;
     } else $errors[] = 'Unknown action.';
 }
 

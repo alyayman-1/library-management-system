@@ -6,6 +6,26 @@
  */
 session_start();
 
+// Connect to the optional MySQL database. The prototype still works with session data
+// when MySQL is not running or the database has not been imported yet.
+function library_db()
+{
+    static $connection = false;
+    if ($connection !== false) return $connection;
+    $dsn = getenv('LIBRARY_DB_DSN') ?: 'mysql:host=127.0.0.1;dbname=library_db;charset=utf8mb4';
+    $user = getenv('LIBRARY_DB_USER') ?: 'root';
+    $password = getenv('LIBRARY_DB_PASSWORD') ?: '';
+    try {
+        $connection = new PDO($dsn, $user, $password, [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        ]);
+    } catch (Throwable $error) {
+        $connection = null;
+    }
+    return $connection;
+}
+
 // The three roles (shared names)
 const ROLES_LIST = ['admin', 'lib_director', 'librarian', 'member'];
 
@@ -43,7 +63,54 @@ function calculate_fine_amount($due_date, $returned_on = null, $daily_rate = 3.0
 
 function save_users(array $users)
 {
-    $_SESSION['managed_users'] = array_values($users);
+    $db = library_db();
+    if (!$db) {
+        $_SESSION['managed_users'] = array_values($users);
+        return 'session';
+    }
+    $statement = $db->prepare('INSERT INTO users (id, name, email, password_hash, role, status) VALUES (:id, :name, :email, :password_hash, :role, :status) ON DUPLICATE KEY UPDATE name=VALUES(name), email=VALUES(email), password_hash=VALUES(password_hash), role=VALUES(role), status=VALUES(status)');
+    $db->beginTransaction();
+    try {
+        foreach ($users as $user) {
+            $password_hash = $user['password_hash'] ?? password_hash((string)($user['password'] ?? '1234'), PASSWORD_DEFAULT);
+            $statement->execute([
+                ':id'=>(int)$user['id'], ':name'=>$user['name'], ':email'=>normalize_email_address($user['email']),
+                ':password_hash'=>$password_hash, ':role'=>$user['role'], ':status'=>$user['status'],
+            ]);
+        }
+        $db->commit();
+        unset($_SESSION['managed_users'], $_SESSION['registered_users']);
+        return 'database';
+    } catch (Throwable $error) {
+        if ($db->inTransaction()) $db->rollBack();
+        return 'failed';
+    }
+}
+
+function store_registered_user(array $user)
+{
+    $db = library_db();
+    if (!$db) {
+        $_SESSION['registered_users'][normalize_email_address($user['email'])] = $user;
+        return true;
+    }
+    try {
+        $statement = $db->prepare('INSERT INTO users (name,email,password_hash,role,status) VALUES (:name,:email,:password_hash,:role,:status)');
+        $statement->execute([
+            ':name'=>$user['name'], ':email'=>normalize_email_address($user['email']),
+            ':password_hash'=>$user['password_hash'], ':role'=>'member', ':status'=>'active',
+        ]);
+        return true;
+    } catch (Throwable $error) {
+        return false;
+    }
+}
+
+function user_save_message($result, $action)
+{
+    if ($result === 'failed') return null;
+    if ($result === 'database') return $action . ' and saved to the library database.';
+    return $action . ' for this browser session only. Start MySQL and import the database schema to share accounts across browsers.';
 }
 
 function save_fines(array $fines)

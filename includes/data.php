@@ -1,6 +1,6 @@
 <?php
 /**
- * data.php - SAMPLE DATA ONLY (this is a UI prototype, there is no database yet).
+ * data.php - sample data with optional MySQL-backed users.
  * Column names follow the shared table names: users, books, loans, fines, reservations,
  * interlibrary_requests. In phase 2 these arrays are replaced by MySQL queries.
  */
@@ -26,6 +26,20 @@ foreach ($_SESSION['managed_users'] ?? [] as $managed_user) {
     }
     unset($existing_user);
     if (!$found) $users[] = $managed_user;
+}
+
+$user_storage = 'session';
+if ($db = library_db()) {
+    try {
+        $database_users = $db->query('SELECT id, name, email, password_hash, role, status FROM users ORDER BY id')->fetchAll();
+        if ($database_users) {
+            $users = $database_users;
+            $user_storage = 'database';
+            unset($_SESSION['managed_users'], $_SESSION['registered_users']);
+        }
+    } catch (Throwable $error) {
+        // Keep the demo usable if the database exists but its schema is not ready.
+    }
 }
 
 // books

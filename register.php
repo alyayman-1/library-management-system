@@ -30,7 +30,7 @@ if (posted()) {
 
     if (!$errors) {
         $last_id = max(array_column($users, 'id'));
-        $_SESSION['registered_users'][$email] = [
+        $new_user = [
             'id' => $last_id + 1,
             'name' => $name,
             'email' => $email,
@@ -38,7 +38,12 @@ if (posted()) {
             'role' => public_registration_role(),
             'status' => 'active',
         ];
-        $success = true;
+        if (store_registered_user($new_user)) {
+            $success = true;
+            $user_storage = library_db() ? 'database' : 'session';
+        } else {
+            $errors[] = 'Could not save the account. Check that the users table is available and the email is not already in use.';
+        }
     }
 }
 
@@ -48,7 +53,7 @@ include __DIR__ . '/includes/header.php';
 <h1>Create account</h1>
 
 <?php if ($success): ?>
-    <div class="alert alert-success">Account created for this session. New accounts get the <strong>member</strong> role.</div>
+    <div class="alert alert-success">Account created<?= $user_storage === 'database' ? ' and saved to the library database' : ' for this session' ?>. New accounts get the <strong>member</strong> role.</div>
     <a class="btn" href="login.php">Go to log in</a>
 <?php else: ?>
     <?php foreach ($errors as $err): ?>
