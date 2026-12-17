@@ -7,6 +7,9 @@ ALTER TABLE users
 ALTER TABLE menu_items
   MODIFY role ENUM('admin','lib_director','librarian','member') NOT NULL;
 
+ALTER TABLE reservations
+  MODIFY status ENUM('waiting','ready','cancelled','fulfilled') NOT NULL DEFAULT 'waiting';
+
 -- Demo password: 1234. Do not replace an account that already uses this email.
 INSERT INTO users (name, email, password_hash, role, status)
 SELECT 'Library Director', 'director@library.test',

@@ -1,6 +1,6 @@
 # Library Management System
 
-The PHP catalog, authentication, user management, reservations, inter-library requests, and dashboard statistics use MySQL. Other modules retain prototype data and session storage. Use `index.php` for the working application. The separate `index.html` demo uses sample data.
+The PHP catalog, authentication, user management, loans, fines, reservations, inter-library requests, and dashboard statistics use MySQL (with session fallback where supported). Use `index.php` for the working application. The separate `index.html` demo uses sample data.
 
 [Phase II ERD, data design and tests](docs/phase2/catalog.md)
 
@@ -37,7 +37,7 @@ library-management-system/
   my_loans.php renew.php my_account.php                            (member)
   includes/
     init.php           session, helpers, the 3 role menus
-    data.php           MySQL users/books and sample data for other modules
+    data.php           MySQL users/books/loans/fines/reservations + sample fallback
     header.php footer.php   top bar + side menu, same on every page
   assets/style.css     all colors, fonts, buttons
   docs/phase1/ali/     page list, UI design note, screenshots  <-- hand in
@@ -59,7 +59,7 @@ The default local connection uses `127.0.0.1:3306`, `library_db`, and the XAMPP 
 
 On an older `library_db`, run [database/upgrade_amr_features.sql](database/upgrade_amr_features.sql) once to add the partner-library and request-date fields; it preserves existing requests.
 
-For a database created before the Library Director role was added, run [database/migrations/20261217_add_library_director.sql](database/migrations/20261217_add_library_director.sql) in phpMyAdmin. It adds the role and demo account (`director@library.test`, password `1234`) without duplicating an account with that email.
+For an existing database, run [database/migrations/20261217_add_library_director.sql](database/migrations/20261217_add_library_director.sql) in phpMyAdmin. It adds the Library Director role and demo account (`director@library.test`, password `1234`) and the `fulfilled` reservation status needed when a ready reservation is checked out.
 
 1. Start MySQL in XAMPP and open phpMyAdmin.
 2. Use a fresh instance or confirm that no existing database named `library_db` contains tables you need. The script creates tables and inserts sample rows and is intended for a first import only.

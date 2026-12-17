@@ -1,7 +1,7 @@
 <?php
 /**
- * data.php - Users and Books use MySQL (with session fallback for users).
- * Other entities use prototype fixtures unless backed by MySQL on their page.
+ * data.php - Users, Books, Loans, Fines, and Reservations use MySQL (with session fallback).
+ * Interlibrary requests use MySQL on interlibrary.php and dashboard.php.
  */
 
 // users (password for every demo account is: 1234)
@@ -60,6 +60,17 @@ $loans = [
     ['id' => 4, 'book_id' => 2, 'user_id' => 4, 'loan_date' => '2026-09-20', 'due_date' => '2026-10-04', 'return_date' => '2026-10-09', 'status' => 'returned'],
     ['id' => 5, 'book_id' => 6, 'user_id' => 5, 'loan_date' => '2026-09-28', 'due_date' => '2026-10-12', 'return_date' => null,         'status' => 'overdue'],
 ];
+$loans = $_SESSION['managed_loans'] ?? $loans;
+if ($db = library_pdo()) {
+    try {
+        $rows = $db->query('SELECT id,book_id,user_id,loan_date,due_date,return_date,status FROM loans ORDER BY id DESC')->fetchAll();
+        if ($rows) $loans = $rows;
+    } catch (Throwable $error) {}
+}
+foreach ($loans as &$loan) {
+    if ($loan['status'] === 'active' && $loan['due_date'] < date('Y-m-d')) $loan['status'] = 'overdue';
+}
+unset($loan);
 
 // fines (one loan has zero or one fine)
 $fines = [
@@ -68,13 +79,20 @@ $fines = [
     ['id' => 3, 'loan_id' => 5, 'user_id' => 5, 'amount' => 15.00, 'status' => 'unpaid'],
 ];
 $fines = $_SESSION['managed_fines'] ?? ($_SESSION['library_fines'] ?? $fines);
+if ($db = library_pdo()) {
+    try { $rows = $db->query('SELECT id,loan_id,user_id,amount,status FROM fines ORDER BY id DESC')->fetchAll(); if ($rows) $fines = $rows; } catch (Throwable $error) {}
+}
 
-// reservations (status: waiting, ready, cancelled)
+// reservations (status: waiting, ready, cancelled, fulfilled)
 $reservations = $_SESSION['reservations'] ?? [
     ['id' => 1, 'book_id' => 2, 'user_id' => 3, 'reserved_on' => '2026-10-12', 'status' => 'waiting'],
     ['id' => 2, 'book_id' => 6, 'user_id' => 4, 'reserved_on' => '2026-10-14', 'status' => 'waiting'],
     ['id' => 3, 'book_id' => 4, 'user_id' => 3, 'reserved_on' => '2026-10-15', 'status' => 'ready'],
 ];
+$reservations = $_SESSION['managed_reservations'] ?? $reservations;
+if ($db = library_pdo()) {
+    try { $rows = $db->query('SELECT id,book_id,user_id,reserved_on,status FROM reservations ORDER BY id DESC')->fetchAll(); if ($rows) $reservations = $rows; } catch (Throwable $error) {}
+}
 
 // interlibrary_requests (status: pending, approved, received, rejected)
 $interlibrary_requests = $_SESSION['interlibrary_requests'] ?? [
@@ -96,11 +114,4 @@ function user_name($user_id)
     global $users;
     $u = find_by_id($users, $user_id);
     return $u ? $u['name'] : 'Unknown user';
-}
-
-// Persist prototype loan changes across page requests in the current PHP session.
-foreach (['loans'] as $collection) {
-    if (isset($_SESSION['library_' . $collection]) && is_array($_SESSION['library_' . $collection])) {
-        $$collection = $_SESSION['library_' . $collection];
-    }
 }

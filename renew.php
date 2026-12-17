@@ -9,15 +9,24 @@ $notice = '';
 $kind = 'success';
 
 if (posted() || isset($_GET['loan_id'])) {
-    $loanId = (int)($_POST['loan_id'] ?? $_GET['loan_id'] ?? 0);
-    $result = circulation_renew($loans, $loanId, $user['id']);
-    if (!$result['success']) {
-        $notice = $result['error'];
-        $kind = 'error';
+    $loan = find_by_id($loans, $_POST['loan_id'] ?? $_GET['loan_id']);
+    if (!$loan || (int)$loan['user_id'] !== (int)$user['id']) {
+        $notice = 'Loan not found.'; $kind = 'error';
+    } elseif ($loan['status'] === 'overdue' || $loan['due_date'] < date('Y-m-d')) {
+        $notice = 'Overdue books cannot be renewed. Please return the book first.'; $kind = 'error';
     } else {
-        $_SESSION['library_loans'] = $loans;
-        $notice = 'Renewed "' . book_title($result['loan']['book_id']) . '". New due date: ' . $result['loan']['due_date'] . '.';
-        $mine = array_filter($loans, fn($l) => (int)$l['user_id'] === (int)$user['id'] && $l['status'] !== 'returned');
+        $new_due = renew_book_loan((int)$loan['id'], (int)$user['id']);
+        if (!$new_due) {
+            $notice = 'The renewal could not be saved.'; $kind = 'error';
+        } else {
+            $notice = 'Renewed "' . book_title($loan['book_id']) . '". New due date: ' . $new_due . '.';
+            if ($db = library_pdo()) {
+                try {
+                    $loans = $db->query('SELECT id,book_id,user_id,loan_date,due_date,return_date,status FROM loans ORDER BY id DESC')->fetchAll();
+                } catch (Throwable $e) {}
+            }
+            $mine = array_filter($loans, fn($l) => (int)$l['user_id'] === (int)$user['id'] && $l['status'] !== 'returned');
+        }
     }
 }
 

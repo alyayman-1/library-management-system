@@ -9,19 +9,27 @@ $success = '';
 $error = '';
 
 if (posted()) {
-    $result = circulation_return($books, $loans, $fines, $sel_loan);
-    if (!$result['success']) {
-        $error = $result['error'];
+    $loan = find_by_id($loans, $sel_loan);
+    if (!$loan || $loan['status'] === 'returned') {
+        $error = 'Choose a loan that is still open.';
     } else {
-        $_SESSION['library_books'] = $books;
-        $_SESSION['library_loans'] = $loans;
-        $_SESSION['library_fines'] = $fines;
-        save_fines($fines);
-        $open = array_filter($loans, fn($l) => $l['status'] !== 'returned');
-        $success = 'Returned "' . book_title($result['loan']['book_id']) . '". ';
-        $success .= $result['late_days'] > 0
-            ? 'It was ' . $result['late_days'] . ' day(s) late: fine of ' . number_format($result['fine']['amount'], 2) . ' EGP created.'
-            : 'Returned on time, no fine.';
+        $result = return_book_loan($sel_loan);
+        if (!$result) {
+            $error = 'The return could not be saved. Refresh the page and try again.';
+        } else {
+            $fine_amount = $result['amount'];
+            $late_days = (int) round($fine_amount / FINE_PER_DAY);
+            $success   = 'Returned "' . book_title($result['loan']['book_id']) . '". ';
+            $success  .= $late_days > 0
+                ? 'It is ' . $late_days . ' day(s) late: fine of ' . number_format($fine_amount, 2) . ' EGP created.'
+                : 'Returned on time, no fine.';
+            if ($db = library_pdo()) {
+                try {
+                    $loans = $db->query('SELECT id,book_id,user_id,loan_date,due_date,return_date,status FROM loans ORDER BY id DESC')->fetchAll();
+                } catch (Throwable $e) {}
+            }
+            $open = array_filter($loans, fn($l) => $l['status'] !== 'returned');
+        }
     }
 }
 
