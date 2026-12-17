@@ -54,7 +54,7 @@ $fines = [
     ['id' => 2, 'loan_id' => 4, 'user_id' => 4, 'amount' => 5.00,  'status' => 'paid'],
     ['id' => 3, 'loan_id' => 5, 'user_id' => 5, 'amount' => 15.00, 'status' => 'unpaid'],
 ];
-$fines = $_SESSION['managed_fines'] ?? $fines;
+$fines = $_SESSION['managed_fines'] ?? ($_SESSION['library_fines'] ?? $fines);
 
 // reservations (status: waiting, ready, cancelled)
 $reservations = $_SESSION['reservations'] ?? [
@@ -87,7 +87,7 @@ function user_name($user_id)
 
 
 // Persist prototype changes across page requests in the current PHP session.
-foreach (['users', 'books', 'loans', 'fines'] as $collection) {
+foreach (['loans'] as $collection) {
     if (isset($_SESSION['library_' . $collection]) && is_array($_SESSION['library_' . $collection])) {
         $$collection = $_SESSION['library_' . $collection];
     }

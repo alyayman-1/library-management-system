@@ -32,7 +32,11 @@ try {
     }
     check(proc_get_status($server)['running'],'local test server');
     page('books.php',302);
-    $login = fn($role)=>page('login.php',302,['email'=>$role.'@library.test','password'=>'1234']);
+    $login = function ($role) {
+        $loginForm = page('login.php', 200, null, 'Log in');
+        preg_match('/name="csrf" value="([^"]+)"/', $loginForm, $loginMatch);
+        return page('login.php', 302, ['csrf' => $loginMatch[1] ?? '', 'email' => $role . '@library.test', 'password' => '1234']);
+    };
     $login('admin');
     $form = page('book_form.php',200,null,'Category');
     preg_match('/name="csrf" value="([^"]+)"/',$form,$match);

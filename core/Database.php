@@ -8,9 +8,9 @@ class Database
     private function __construct()
     {
         $this->pdo = new PDO(
-            'mysql:host=localhost;dbname=library_db;charset=utf8mb4',
-            'root',
-            '',
+            getenv('LIBRARY_DSN') ?: 'mysql:host=localhost;dbname=library_db;charset=utf8mb4',
+            getenv('LIBRARY_USER') ?: 'root',
+            getenv('LIBRARY_PASSWORD') ?: '',
             [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,

@@ -17,7 +17,9 @@ try { $conn = library_db(); } catch (Throwable $error) {
     include __DIR__ . '/includes/footer.php'; exit;
 }
 $books = $conn->query('SELECT id,title,author,isbn,total_copies,available_copies FROM books')->fetch_all(MYSQLI_ASSOC);
-$users = $conn->query('SELECT id,name,email,role FROM users')->fetch_all(MYSQLI_ASSOC);
+$user_columns = library_db_columns($conn, 'users');
+$user_status = in_array('status', $user_columns, true) ? 'status' : "'active' AS status";
+$users = $conn->query('SELECT id,name,email,role,' . $user_status . ' FROM users')->fetch_all(MYSQLI_ASSOC);
 $loan_date_column = library_db_column($conn, 'loans', ['loan_date', 'checkout_date']);
 $loans = $conn->query('SELECT id,book_id,user_id,`' . $loan_date_column . '` AS loan_date,due_date,return_date,status FROM loans')->fetch_all(MYSQLI_ASSOC);
 $fine_columns = library_db_columns($conn, 'fines');
