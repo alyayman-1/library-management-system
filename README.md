@@ -59,6 +59,8 @@ The default local connection uses `127.0.0.1:3306`, `library_db`, and the XAMPP 
 
 On an older `library_db`, run [database/upgrade_amr_features.sql](database/upgrade_amr_features.sql) once to add the partner-library and request-date fields; it preserves existing requests.
 
+For a database created before the Library Director role was added, run [database/migrations/20261217_add_library_director.sql](database/migrations/20261217_add_library_director.sql) in phpMyAdmin. It adds the role and demo account (`director@library.test`, password `1234`) without duplicating an account with that email.
+
 1. Start MySQL in XAMPP and open phpMyAdmin.
 2. Use a fresh instance or confirm that no existing database named `library_db` contains tables you need. The script creates tables and inserts sample rows and is intended for a first import only.
 3. Select **Import**, choose [database/library_db.sql](database/library_db.sql), and run the import. This creates the database and inserts demo users, books, reservations, and inter-library requests.
