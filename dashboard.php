@@ -61,6 +61,7 @@ $pending_ill   = count(array_filter($interlibrary_requests, fn($r) => $r['status
             <a class="btn" href="checkout.php">Check out a book</a>
             <a class="btn" href="return.php">Return a book</a>
             <a class="btn btn-secondary" href="reservations.php">Reservations</a>
+            <a class="btn btn-secondary" href="interlibrary.php">Inter-library requests</a>
             <a class="btn btn-secondary" href="search.php">Search for a member</a>
         </div>
     </div>
@@ -97,6 +98,7 @@ $pending_ill   = count(array_filter($interlibrary_requests, fn($r) => $r['status
     </div>
     <div class="actions">
         <a class="btn" href="search.php">Search the catalog</a>
+        <a class="btn btn-secondary" href="reservations.php">Manage my reservations</a>
         <a class="btn btn-secondary" href="my_loans.php">My loans</a>
     </div>
 <?php endif; ?>

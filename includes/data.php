@@ -47,14 +47,14 @@ $fines = [
 ];
 
 // reservations (status: waiting, ready, cancelled)
-$reservations = [
+$reservations = $_SESSION['reservations'] ?? [
     ['id' => 1, 'book_id' => 2, 'user_id' => 3, 'reserved_on' => '2026-10-12', 'status' => 'waiting'],
     ['id' => 2, 'book_id' => 6, 'user_id' => 4, 'reserved_on' => '2026-10-14', 'status' => 'waiting'],
     ['id' => 3, 'book_id' => 4, 'user_id' => 3, 'reserved_on' => '2026-10-15', 'status' => 'ready'],
 ];
 
 // interlibrary_requests (status: pending, approved, received, rejected)
-$interlibrary_requests = [
+$interlibrary_requests = $_SESSION['interlibrary_requests'] ?? [
     ['id' => 1, 'user_id' => 3, 'title' => 'Compilers: Principles and Techniques', 'partner_library' => 'Cairo University Library', 'requested_on' => '2026-10-08', 'status' => 'pending'],
     ['id' => 2, 'user_id' => 4, 'title' => 'Operating System Concepts',              'partner_library' => 'AUC Library',              'requested_on' => '2026-10-03', 'status' => 'approved'],
     ['id' => 3, 'user_id' => 3, 'title' => 'Computer Networks',                      'partner_library' => 'Ain Shams Library',        'requested_on' => '2026-09-25', 'status' => 'received'],
