@@ -61,6 +61,8 @@ The PHP pages still use sample arrays. Importing the schema alone will not make 
 3. Select **Import**, choose [database/library_db.sql](database/library_db.sql), and run the import.
 4. Select `library_db` and run `SHOW TABLES;`. Expect seven tables including `menu_items`.
 
+For a database created before the Library Director role was added, run [database/migrations/20261217_add_library_director.sql](database/migrations/20261217_add_library_director.sql) in phpMyAdmin. It adds the role and demo account (`director@library.test`, password `1234`) without duplicating an account with that email.
+
 ## How it will connect in phase 2
 
 - `data.php` arrays become MySQL tables: `users`, `books`, `loans`, `fines`, `reservations`, `interlibrary_requests`.
