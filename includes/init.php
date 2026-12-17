@@ -10,6 +10,7 @@ session_start();
 const ROLES_LIST = ['admin', 'librarian', 'member'];
 
 require_once __DIR__ . '/data.php';
+require_once __DIR__ . '/loan_service.php';
 
 // Prototype input rules: store email addresses in lowercase and allow only
 // letters, numbers, periods, and the required @ separator.

@@ -73,3 +73,11 @@ function user_name($user_id)
     $u = find_by_id($users, $user_id);
     return $u ? $u['name'] : 'Unknown user';
 }
+
+
+// Persist prototype changes across page requests in the current PHP session.
+foreach (['users', 'books', 'loans', 'fines'] as $collection) {
+    if (isset($_SESSION['library_' . $collection]) && is_array($_SESSION['library_' . $collection])) {
+        $$collection = $_SESSION['library_' . $collection];
+    }
+}
