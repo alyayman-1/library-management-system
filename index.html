@@ -4,12 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Library System - Dashboard</title>
-    <link rel="stylesheet" href="assets/style.css">
+    <link rel="stylesheet" href="assets/style.css?v=folio3">
     <script src="assets/app.js" defer></script>
+    <link rel="stylesheet" href="assets/controls.css">
+    <script src="assets/theme.js"></script>
 </head>
-<body>
+<body class="preview">
     <!-- SIDEBAR -->
-    <aside class="sidebar">
+    <aside class="sidebar"><span class="brand"><img src="assets/folio.svg" width="39" alt="">Folio</span>
         <div class="profile-card">
             <div class="avatar" id="user-avatar">S</div>
             <div class="profile-info">
@@ -24,7 +26,7 @@
         </ul>
 
         <div class="sidebar-footer">
-            Library System &middot; Phase 1 Prototype
+            Folio Library &middot; Demo
         </div>
     </aside>
 
@@ -38,6 +40,7 @@
             </div>
 
             <div class="top-controls">
+                <div class="theme-switch" role="group" aria-label="Color theme"></div>
                 <!-- Quick Demo Role Switcher -->
                 <div class="role-switcher">
                     <span>Active Role:</span>

@@ -6,21 +6,10 @@ require_login(['member', 'librarian']);
 $user = current_user();
 $role = $user['role'];
 
-$q      = trim($_GET['q'] ?? '');
-$field  = $_GET['field'] ?? 'all';
+$q = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
+$field = is_string($_GET['field'] ?? null) ? $_GET['field'] : 'all';
 $only_a = isset($_GET['available']);
-
-$results = array_filter($books, function ($b) use ($q, $field, $only_a) {
-    if ($only_a && $b['available_copies'] < 1) return false;
-    if ($q === '') return true;
-    $haystack = match ($field) {
-        'title'  => $b['title'],
-        'author' => $b['author'],
-        'isbn'   => $b['isbn'],
-        default  => $b['title'] . ' ' . $b['author'] . ' ' . $b['isbn'],
-    };
-    return stripos($haystack, $q) !== false;
-});
+$results = Catalog::search($books, $q, $field, $only_a);
 
 $reserved = isset($_GET['reserved']) ? (int)$_GET['reserved'] : 0;
 
@@ -38,6 +27,7 @@ include __DIR__ . '/includes/header.php';
         <option value="title"  <?= $field === 'title'  ? 'selected' : '' ?>>Title</option>
         <option value="author" <?= $field === 'author' ? 'selected' : '' ?>>Author</option>
         <option value="isbn"   <?= $field === 'isbn'   ? 'selected' : '' ?>>ISBN</option>
+        <option value="category" <?= $field === 'category' ? 'selected' : '' ?>>Category</option>
     </select>
     <label style="margin:0;font-weight:400"><input type="checkbox" name="available" <?= $only_a ? 'checked' : '' ?>> Available only</label>
     <button type="submit">Search</button>
@@ -45,12 +35,13 @@ include __DIR__ . '/includes/header.php';
 
 <div class="table-wrap">
     <table>
-        <tr><th>Title</th><th>Author</th><th>ISBN</th><th>Availability</th><th>Action</th></tr>
+        <tr><th>Title</th><th>Author</th><th>Category</th><th>ISBN</th><th>Availability</th><th>Action</th></tr>
         <?php foreach ($results as $b): ?>
             <?php $in = $b['available_copies'] > 0; ?>
             <tr>
                 <td><?= e($b['title']) ?></td>
                 <td><?= e($b['author']) ?></td>
+                <td><?= e($b['category']) ?></td>
                 <td><?= e($b['isbn']) ?></td>
                 <td>
                     <span class="badge <?= $in ? 'st-available' : 'st-out' ?>">
@@ -70,7 +61,7 @@ include __DIR__ . '/includes/header.php';
                 </td>
             </tr>
         <?php endforeach; ?>
-        <?php if (!$results): ?><tr><td colspan="5">No books match your search.</td></tr><?php endif; ?>
+        <?php if (!$results): ?><tr><td colspan="6">No books match your search.</td></tr><?php endif; ?>
     </table>
 </div>
 <?php include __DIR__ . '/includes/footer.php'; ?>

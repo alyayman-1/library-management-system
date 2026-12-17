@@ -1,6 +1,6 @@
 <?php
 /**
- * data.php - SAMPLE DATA ONLY (this is a UI prototype, there is no database yet).
+ * data.php - Books use MySQL. Other entities use prototype fixtures.
  * Column names follow the shared table names: users, books, loans, fines, reservations,
  * interlibrary_requests. In phase 2 these arrays are replaced by MySQL queries.
  */
@@ -19,15 +19,16 @@ foreach ($_SESSION['registered_users'] ?? [] as $registered_user) {
     $users[] = $registered_user;
 }
 
-// books
-$books = [
-    ['id' => 1, 'title' => 'Clean Code',                 'author' => 'Robert C. Martin',    'isbn' => '9780132350884', 'total_copies' => 5, 'available_copies' => 3, 'category' => 'Programming'],
-    ['id' => 2, 'title' => 'Introduction to Algorithms', 'author' => 'Thomas H. Cormen',    'isbn' => '9780262046305', 'total_copies' => 4, 'available_copies' => 0, 'category' => 'Computer Science'],
-    ['id' => 3, 'title' => 'Software Engineering',       'author' => 'Ian Sommerville',     'isbn' => '9780133943030', 'total_copies' => 6, 'available_copies' => 4, 'category' => 'Software Engineering'],
-    ['id' => 4, 'title' => 'Database System Concepts',   'author' => 'Abraham Silberschatz','isbn' => '9780078022159', 'total_copies' => 3, 'available_copies' => 1, 'category' => 'Databases'],
-    ['id' => 5, 'title' => 'Learning PHP, MySQL & JavaScript', 'author' => 'Robin Nixon',   'isbn' => '9781491978917', 'total_copies' => 4, 'available_copies' => 2, 'category' => 'Web Development'],
-    ['id' => 6, 'title' => 'The Pragmatic Programmer',   'author' => 'Andrew Hunt',         'isbn' => '9780135957059', 'total_copies' => 2, 'available_copies' => 0, 'category' => 'Programming'],
-];
+// Share the same inventory across the PHP pages.
+require_once __DIR__.'/Catalog.php';
+try {
+    $catalog = Catalog::connect();
+    $books = $catalog->all();
+} catch (PDOException $error) {
+    error_log($error->getMessage());
+    http_response_code(503);
+    exit('Catalog unavailable. Check MySQL and the library_db setup.');
+}
 
 // loans (status: active, returned, overdue)
 $loans = [

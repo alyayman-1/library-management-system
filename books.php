@@ -3,22 +3,26 @@
 require_once __DIR__ . '/includes/init.php';
 require_login(['admin']);
 
-$notice = '';
+require_once __DIR__.'/includes/book_action.php';
+$notice = $_SESSION['book_notice'] ?? '';
+unset($_SESSION['book_notice']);
+$error = '';
 if (posted() && ($_POST['action'] ?? '') === 'delete') {
-    $notice = 'Book deleted (prototype - nothing was removed from the data).';
+    $id = filter_var($_POST['book_id'] ?? '', FILTER_VALIDATE_INT);
+    $error = bookAction(fn() => $catalog->delete($id ?: 0), 'Book deleted.');
 }
-
-$q = trim($_GET['q'] ?? '');
-$list = array_filter($books, fn($b) => $q === '' || stripos($b['title'] . ' ' . $b['author'] . ' ' . $b['isbn'], $q) !== false);
+$q = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
+$list = Catalog::search($books, $q, 'all', false);
 
 $page_title = 'Manage books';
 include __DIR__ . '/includes/header.php';
 ?>
+<?php if ($error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endif; ?>
 <?php if ($notice): ?><div class="alert alert-success"><?= e($notice) ?></div><?php endif; ?>
 
 <div class="toolbar">
     <form method="get" action="books.php" class="toolbar">
-        <input type="text" name="q" placeholder="Search title, author or ISBN" value="<?= e($q) ?>">
+        <input type="text" name="q" placeholder="Search title, author, category or ISBN" value="<?= e($q) ?>">
         <button type="submit">Search</button>
     </form>
     <a class="btn" href="book_form.php">+ Add book</a>
@@ -38,6 +42,7 @@ include __DIR__ . '/includes/header.php';
                 <td class="actions">
                     <a class="btn btn-small btn-secondary" href="book_form.php?id=<?= (int)$b['id'] ?>">Edit</a>
                     <form method="post" action="books.php" onsubmit="return confirm('Delete this book?');">
+                        <input type="hidden" name="csrf" value="<?= e($_SESSION['book_token']) ?>">
                         <input type="hidden" name="action" value="delete">
                         <input type="hidden" name="book_id" value="<?= (int)$b['id'] ?>">
                         <button class="btn-small btn-danger" type="submit">Delete</button>
