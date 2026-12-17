@@ -51,17 +51,13 @@ Put this in your branch, then open a Pull Request:
 
 The PHP files can go in the repo root or a `src/` folder; agree on this with the group.
 
-## Optional MySQL setup
+## MySQL setup
 
-The PHP pages still use sample arrays. Importing the schema alone will not make changes persist.
+Reservations, inter-library requests, and dashboard statistics use MySQL. Start both Apache and MySQL in XAMPP, then import the schema before opening those pages. On an older `library_db`, run [database/upgrade_amr_features.sql](database/upgrade_amr_features.sql) once to add the partner-library and request-date fields; it preserves existing requests.
 
 1. Start MySQL in XAMPP and open phpMyAdmin.
 2. Use a fresh instance or confirm that no existing database named `library_db` contains tables you need. The script creates tables and inserts sample rows and is intended for a first import only.
-3. Select **Import**, choose [database/library_db.sql](database/library_db.sql), and run the import.
+3. Select **Import**, choose [database/library_db.sql](database/library_db.sql), and run the import. This creates the database and inserts demo users, books, reservations, and inter-library requests.
 4. Select `library_db` and run `SHOW TABLES;`. Expect seven tables including `menu_items`.
 
-## How it will connect in phase 2
-
-- `data.php` arrays become MySQL tables: `users`, `books`, `loans`, `fines`, `reservations`, `interlibrary_requests`.
-- Forms already post to the right pages; the lines marked `real version:` in the code show what to INSERT/UPDATE.
-- Demo account passwords are plain text in the sample file. Newly registered prototype accounts are kept in the PHP session with a password hash. Session-only accounts are temporary; use a database for persistent accounts.
+By default the app connects to XAMPP MySQL at `127.0.0.1:3306` as `root` with no password, using database `library_db`. For a different setup, set `LIBRARY_DB_HOST`, `LIBRARY_DB_PORT`, `LIBRARY_DB_USER`, `LIBRARY_DB_PASSWORD`, and `LIBRARY_DB_NAME` in the Apache environment. Other prototype pages still use sample/session data; this database integration covers reservation and inter-library workflows plus dashboard statistics.
