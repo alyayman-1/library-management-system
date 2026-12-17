@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library System - Dashboard</title>
+    <link rel="stylesheet" href="assets/style.css">
+    <script src="assets/app.js" defer></script>
+</head>
+<body>
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="profile-card">
+            <div class="avatar" id="user-avatar">S</div>
+            <div class="profile-info">
+                <div class="profile-name" id="user-name">Loading...</div>
+                <span class="role-badge role-admin" id="user-role-badge">admin</span>
+            </div>
+        </div>
+
+        <div class="nav-title">Navigation</div>
+        <ul class="nav-list" id="nav-menu">
+            <!-- Nav tabs injected dynamically based on active role -->
+        </ul>
+
+        <div class="sidebar-footer">
+            Library System &middot; Phase 1 Prototype
+        </div>
+    </aside>
+
+    <!-- MAIN APP WRAPPER -->
+    <div class="main-wrapper">
+        <!-- TOPBAR -->
+        <header class="topbar">
+            <div class="page-badge">
+                <div class="page-icon" id="header-icon">📊</div>
+                <span id="header-title">Dashboard</span>
+            </div>
+
+            <div class="top-controls">
+                <!-- Quick Demo Role Switcher -->
+                <div class="role-switcher">
+                    <span>Active Role:</span>
+                    <select id="role-select" onchange="switchRole(this.value)">
+                        <option value="admin">Admin (Sara)</option>
+                        <option value="librarian">Librarian (Omar)</option>
+                        <option value="member">Member (Mona)</option>
+                    </select>
+                </div>
+
+                <button class="btn btn-sec btn-sm" style="color: #f87171;" onclick="logout()">
+                    Log out
+                </button>
+            </div>
+        </header>
+
+        <!-- INSTANT VIEWPORT (Zero Page Reloads) -->
+        <main class="content-area" id="view-content">
+            <p style="color: var(--text-muted); padding: 20px;">Loading dashboard...</p>
+        </main>
+    </div>
+</body>
+</html>

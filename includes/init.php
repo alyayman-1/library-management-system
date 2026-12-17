@@ -1,0 +1,127 @@
+<?php
+/**
+ * init.php - loaded by every page.
+ * Starts the session, holds the role menus and small helper functions.
+ * Role names are the SHARED NAMES from the task sheet: admin, librarian, member.
+ */
+session_start();
+
+// The three roles (shared names)
+const ROLES_LIST = ['admin', 'librarian', 'member'];
+
+require_once __DIR__ . '/data.php';
+
+// Prototype input rules: store email addresses in lowercase and allow only
+// letters, numbers, periods, and the required @ separator.
+function normalize_email_address($email)
+{
+    return strtolower(trim((string) $email));
+}
+
+function valid_library_email($email)
+{
+    $email = normalize_email_address($email);
+    return filter_var($email, FILTER_VALIDATE_EMAIL) !== false
+        && preg_match('/^[a-z0-9]+(?:\.[a-z0-9]+)*@[a-z0-9]+(?:\.[a-z0-9]+)+$/D', $email) === 1;
+}
+
+function input_character_count($value)
+{
+    $value = (string) $value;
+    return function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : strlen($value);
+}
+
+/* ---------- helpers ---------- */
+
+// Escape text before printing it in HTML (protects against XSS).
+function e($text)
+{
+    return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
+}
+
+// The logged-in user (array) or null.
+function current_user()
+{
+    return $_SESSION['user'] ?? null;
+}
+
+// True when the form on the page was submitted.
+function posted()
+{
+    return $_SERVER['REQUEST_METHOD'] === 'POST';
+}
+
+// Block a page: not logged in -> login page, wrong role -> "access denied" screen.
+function require_login(array $allowed_roles = [])
+{
+    $user = current_user();
+    if (!$user) {
+        header('Location: login.php');
+        exit;
+    }
+    if ($allowed_roles && !in_array($user['role'], $allowed_roles, true)) {
+        http_response_code(403);
+        $page_title = 'Access denied';
+        include __DIR__ . '/header.php';
+        echo '<div class="alert alert-error">You do not have permission to open this page.</div>';
+        echo '<p><a class="btn" href="dashboard.php">Back to dashboard</a></p>';
+        include __DIR__ . '/footer.php';
+        exit;
+    }
+}
+
+/* ---------- menus (one per role) ----------
+ * Each item: [label, file, feature from the shared names]
+ * The menu is drawn on every page by header.php.
+ */
+function menu_for($role)
+{
+    $menus = [
+        'admin' => [
+            ['Dashboard',     'dashboard.php',    'Dashboard'],
+            ['Manage books',  'books.php',        'manage books'],
+            ['Manage users',  'manage_users.php', 'manage users'],
+            ['Manage fines',  'fines.php',        'manage fines'],
+            ['Reports',       'reports.php',      'reports'],
+            ['All loans',     'all_loans.php',    'reports'],
+        ],
+        'librarian' => [
+            ['Dashboard',          'dashboard.php',    'Dashboard'],
+            ['Checkout',           'checkout.php',     'checkout and return'],
+            ['Return',             'return.php',       'checkout and return'],
+            ['All loans',          'all_loans.php',    'checkout and return'],
+            ['Reservations',       'reservations.php', 'manage reservations'],
+            ['Search (assist)',    'search.php',       'assist search'],
+            ['Inter-library loans','interlibrary.php', 'inter-library loans'],
+        ],
+        'member' => [
+            ['Dashboard',  'dashboard.php',    'Dashboard'],
+            ['Search catalog', 'search.php',   'search catalog'],
+            ['Reserve',    'reservations.php', 'reserve'],
+            ['My loans',   'my_loans.php',     'my account'],
+            ['Renew',      'renew.php',        'renew'],
+            ['Pay fines',  'fines.php',        'pay fines'],
+            ['My account', 'my_account.php',   'my account'],
+        ],
+    ];
+    return $menus[$role] ?? [];
+}
+
+// Pages that belong under a menu item (so the menu item stays highlighted).
+function menu_family()
+{
+    return [
+        'books.php' => ['book_form.php'],
+    ];
+}
+
+// Find helpers for the sample data.
+function find_by_id(array $rows, $id)
+{
+    foreach ($rows as $row) {
+        if ((int)$row['id'] === (int)$id) {
+            return $row;
+        }
+    }
+    return null;
+}
