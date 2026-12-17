@@ -1,8 +1,7 @@
 <?php
 /**
- * data.php - Books use MySQL. Other entities use prototype fixtures.
- * Column names follow the shared table names: users, books, loans, fines, reservations,
- * interlibrary_requests. In phase 2 these arrays are replaced by MySQL queries.
+ * data.php - Users and Books use MySQL (with session fallback for users).
+ * Other entities use prototype fixtures unless backed by MySQL on their page.
  */
 
 // users (password for every demo account is: 1234)
@@ -26,6 +25,20 @@ foreach ($_SESSION['managed_users'] ?? [] as $managed_user) {
     }
     unset($existing_user);
     if (!$found) $users[] = $managed_user;
+}
+
+$user_storage = 'session';
+if ($db = library_pdo()) {
+    try {
+        $database_users = $db->query('SELECT id, name, email, password_hash, role, status FROM users ORDER BY id')->fetchAll();
+        if ($database_users) {
+            $users = $database_users;
+            $user_storage = 'database';
+            unset($_SESSION['managed_users'], $_SESSION['registered_users']);
+        }
+    } catch (Throwable $error) {
+        // Keep the demo usable if the database exists but its schema is not ready.
+    }
 }
 
 // Share the same inventory across the PHP pages.
@@ -85,8 +98,7 @@ function user_name($user_id)
     return $u ? $u['name'] : 'Unknown user';
 }
 
-
-// Persist prototype changes across page requests in the current PHP session.
+// Persist prototype loan changes across page requests in the current PHP session.
 foreach (['loans'] as $collection) {
     if (isset($_SESSION['library_' . $collection]) && is_array($_SESSION['library_' . $collection])) {
         $$collection = $_SESSION['library_' . $collection];

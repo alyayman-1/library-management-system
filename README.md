@@ -1,6 +1,6 @@
 # Library Management System
 
-The PHP catalog, authentication, reservations, inter-library requests, and dashboard statistics use MySQL. Other modules retain prototype data and session storage. Use `index.php` for the working application. The separate `index.html` demo uses sample data.
+The PHP catalog, authentication, user management, reservations, inter-library requests, and dashboard statistics use MySQL. Other modules retain prototype data and session storage. Use `index.php` for the working application. The separate `index.html` demo uses sample data.
 
 [Phase II ERD, data design and tests](docs/phase2/catalog.md)
 
@@ -37,7 +37,7 @@ library-management-system/
   my_loans.php renew.php my_account.php                            (member)
   includes/
     init.php           session, helpers, the 3 role menus
-    data.php           MySQL books and sample data for other modules
+    data.php           MySQL users/books and sample data for other modules
     header.php footer.php   top bar + side menu, same on every page
   assets/style.css     all colors, fonts, buttons
   docs/phase1/ali/     page list, UI design note, screenshots  <-- hand in
