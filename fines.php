@@ -6,12 +6,24 @@ require_login(['member', 'admin']);
 $user   = current_user();
 $role   = $user['role'];
 $notice = '';
+$errors = [];
+$fines = array_values($fines);
 
 if (posted()) {
     $action = $_POST['action'] ?? '';
-    if ($action === 'pay')    $notice = 'Payment received. Fine marked as paid (prototype).';
-    if ($action === 'waive')  $notice = 'Fine waived (prototype).';
-    if ($action === 'paid')   $notice = 'Fine marked as paid (prototype).';
+    $fine_id = (int)($_POST['fine_id'] ?? 0);
+    $fine_index = null;
+    foreach ($fines as $index => $candidate) if ((int)$candidate['id'] === $fine_id) { $fine_index = $index; break; }
+    if ($fine_index === null) $errors[] = 'Fine not found. Refresh and try again.';
+    elseif ($fines[$fine_index]['status'] !== 'unpaid') $errors[] = 'This fine has already been resolved.';
+    elseif ($role === 'member' && (int)$fines[$fine_index]['user_id'] !== (int)$user['id']) $errors[] = 'You can only pay your own fines.';
+    elseif ($role === 'member' && $action !== 'pay') $errors[] = 'That action is not available to members.';
+    elseif ($role === 'admin' && !in_array($action, ['paid','waive'], true)) $errors[] = 'Unknown action.';
+    else {
+        $fines[$fine_index]['status'] = $action === 'waive' ? 'waived' : 'paid';
+        save_fines($fines);
+        $notice = $action === 'waive' ? 'Fine waived.' : ($action === 'pay' ? 'Payment received. Fine marked as paid.' : 'Fine marked as paid.');
+    }
 }
 
 $list = $role === 'member'
@@ -23,6 +35,7 @@ $page_title = $role === 'member' ? 'Pay fines' : 'Manage fines';
 include __DIR__ . '/includes/header.php';
 ?>
 <?php if ($notice): ?><div class="alert alert-success"><?= e($notice) ?></div><?php endif; ?>
+<?php foreach ($errors as $error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endforeach; ?>
 
 <div class="card stat">
     <div class="num"><?= number_format($unpaid_sum, 2) ?> EGP</div>
@@ -50,15 +63,18 @@ include __DIR__ . '/includes/header.php';
                         <?php if ($role === 'member'): ?>
                             <form method="post" action="fines.php">
                                 <input type="hidden" name="action" value="pay">
+                                <input type="hidden" name="fine_id" value="<?= (int)$f['id'] ?>">
                                 <button class="btn-small" type="submit">Pay now</button>
                             </form>
                         <?php else: ?>
                             <form method="post" action="fines.php">
                                 <input type="hidden" name="action" value="paid">
+                                <input type="hidden" name="fine_id" value="<?= (int)$f['id'] ?>">
                                 <button class="btn-small" type="submit">Mark paid</button>
                             </form>
                             <form method="post" action="fines.php" onsubmit="return confirm('Waive this fine?');">
                                 <input type="hidden" name="action" value="waive">
+                                <input type="hidden" name="fine_id" value="<?= (int)$f['id'] ?>">
                                 <button class="btn-small btn-danger" type="submit">Waive</button>
                             </form>
                         <?php endif; ?>

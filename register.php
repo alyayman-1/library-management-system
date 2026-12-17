@@ -35,7 +35,7 @@ if (posted()) {
             'name' => $name,
             'email' => $email,
             'password_hash' => password_hash($password, PASSWORD_DEFAULT),
-            'role' => 'member',
+            'role' => public_registration_role(),
             'status' => 'active',
         ];
         $success = true;

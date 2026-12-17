@@ -8,7 +8,7 @@ CREATE TABLE users (
   name VARCHAR(100) NOT NULL,
   email VARCHAR(254) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
-  role ENUM('admin','librarian','member') NOT NULL DEFAULT 'member',
+  role ENUM('admin','lib_director','librarian','member') NOT NULL DEFAULT 'member',
   status ENUM('active','blocked') NOT NULL DEFAULT 'active'
 ) ENGINE=InnoDB;
 
@@ -39,7 +39,7 @@ CREATE TABLE fines (
   loan_id INT NOT NULL UNIQUE,
   user_id INT NOT NULL,
   amount DECIMAL(8,2) NOT NULL,
-  status ENUM('unpaid','paid') NOT NULL DEFAULT 'unpaid',
+  status ENUM('unpaid','paid','waived') NOT NULL DEFAULT 'unpaid',
   FOREIGN KEY (loan_id) REFERENCES loans(id),
   FOREIGN KEY (user_id) REFERENCES users(id)
 ) ENGINE=InnoDB;
@@ -68,7 +68,7 @@ CREATE TABLE interlibrary_requests (
 CREATE TABLE menu_items (
   id INT AUTO_INCREMENT PRIMARY KEY,
   parent_id INT NULL,
-  role ENUM('admin','librarian','member') NOT NULL,
+  role ENUM('admin','lib_director','librarian','member') NOT NULL,
   label VARCHAR(100) NOT NULL,
   url VARCHAR(255) NULL,
   sort_order INT NOT NULL DEFAULT 0,
@@ -81,7 +81,8 @@ INSERT INTO users (id,name,email,password_hash,role,status) VALUES
 (2,'Omar Librarian','librarian@library.test','$2y$10$NK/iea2f2mrOKHrjxD6UReiZXT/kW8.mv4/dTHKmZMaJAyjcv92Hq','librarian','active'),
 (3,'Mona Member','member@library.test','$2y$10$NK/iea2f2mrOKHrjxD6UReiZXT/kW8.mv4/dTHKmZMaJAyjcv92Hq','member','active'),
 (4,'Khaled Hassan','khaled@library.test','$2y$10$NK/iea2f2mrOKHrjxD6UReiZXT/kW8.mv4/dTHKmZMaJAyjcv92Hq','member','active'),
-(5,'Laila Youssef','laila@library.test','$2y$10$NK/iea2f2mrOKHrjxD6UReiZXT/kW8.mv4/dTHKmZMaJAyjcv92Hq','member','blocked');
+(5,'Laila Youssef','laila@library.test','$2y$10$NK/iea2f2mrOKHrjxD6UReiZXT/kW8.mv4/dTHKmZMaJAyjcv92Hq','member','blocked'),
+(6,'Library Director','director@library.test','$2y$10$NK/iea2f2mrOKHrjxD6UReiZXT/kW8.mv4/dTHKmZMaJAyjcv92Hq','lib_director','active');
 
 INSERT INTO books VALUES
 (1,'Clean Code','Robert C. Martin','9780132350884','Programming',5,3),

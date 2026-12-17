@@ -63,6 +63,7 @@ include __DIR__ . '/includes/header.php';
     <strong>Demo accounts</strong> (password <code>1234</code>)<br>
     admin@library.test<br>
     librarian@library.test<br>
-    member@library.test
+    member@library.test<br>
+    director@library.test (Library Director)
 </div>
 <?php include __DIR__ . '/includes/footer.php'; ?>

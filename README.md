@@ -20,6 +20,7 @@ It uses sample data and session-only registered accounts (no live database conne
 | admin | admin@library.test |
 | librarian | librarian@library.test |
 | member | member@library.test |
+| library director | director@library.test |
 
 Log out and log in with another account to see its menu. Accounts created through Register remain available only in the same browser session and disappear when that session expires or is cleared.
 
