@@ -17,7 +17,19 @@ $unpaid_total  = array_sum(array_map(fn($f) => $f['status'] === 'unpaid' ? $f['a
 $waiting_res   = count(array_filter($reservations, fn($r) => $r['status'] === 'waiting'));
 $pending_ill   = count(array_filter($interlibrary_requests, fn($r) => $r['status'] === 'pending'));
 ?>
-<p>Welcome back, <strong><?= e($user['name']) ?></strong>.</p>
+<section class="hero">
+    <div>
+        <div class="eyebrow"><?= e($page_title) ?></div>
+        <h1>Welcome back, <?= e(explode(' ', trim($user['name']))[0]) ?>.</h1>
+        <?php [$target, $action] = match ($role) {
+            'admin' => ['books.php', 'Manage books'],
+            'librarian' => ['all_loans.php', 'View all loans'],
+            default => ['search.php', 'Browse catalog'],
+        }; ?>
+        <a class="btn" href="<?= $target ?>"><?= $action ?> &nbsp; &rarr;</a>
+    </div>
+    <img src="assets/reading.svg" alt="">
+</section>
 
 <?php if ($role === 'admin'): ?>
     <div class="grid grid-4">

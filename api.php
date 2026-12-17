@@ -125,7 +125,7 @@ switch ($action) {
 
         json_ok([
             'user'         => $user,
-            'users'        => $users,
+            'users'        => array_map(fn($row) => array_diff_key($row, ['password'=>true]), $users),
             'books'        => $books,
             'loans'        => $enriched_loans,
             'fines'        => $enriched_fines,
@@ -151,16 +151,8 @@ switch ($action) {
         json_error('Invalid email or password.');
         break;
 
-    case 'switch_role': // For quick demo switching
-        $role = $_INPUT['role'] ?? 'admin';
-        foreach ($users as $u) {
-            if ($u['role'] === $role) {
-                $_SESSION['user'] = ['id' => $u['id'], 'name' => $u['name'], 'email' => $u['email'], 'role' => $u['role']];
-                json_ok(['user' => $_SESSION['user']], 'Switched role to ' . $role);
-            }
-        }
-        json_error('Role not found.');
-        break;
+    case 'switch_role':
+        json_error('Use the login page to change accounts.', 403);
 
     case 'logout':
         $_SESSION = [];

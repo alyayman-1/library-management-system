@@ -3,51 +3,42 @@
 require_once __DIR__ . '/includes/init.php';
 require_login(['admin']);
 
-$id   = (int)($_GET['id'] ?? 0);
-$book = $id ? find_by_id($books, $id) : null;   // null = adding a new book
-$edit = $book !== null;
-
-$errors  = [];
-$success = false;
-
-if (posted()) {
-    $title  = trim($_POST['title'] ?? '');
-    $author = trim($_POST['author'] ?? '');
-    $isbn   = trim($_POST['isbn'] ?? '');
-    $total  = (int)($_POST['total_copies'] ?? 0);
-    $avail  = (int)($_POST['available_copies'] ?? 0);
-
-    if ($title === '' || $author === '')  $errors[] = 'Title and author are required.';
-    if (!preg_match('/^\d{10}(\d{3})?$/', $isbn)) $errors[] = 'ISBN must be 10 or 13 digits.';
-    if ($total < 1)                       $errors[] = 'Total copies must be at least 1.';
-    if ($avail < 0 || $avail > $total)    $errors[] = 'Available copies must be between 0 and total copies.';
-
-    $success = !$errors;   // real version: INSERT or UPDATE in the books table
+require_once __DIR__.'/includes/book_action.php';
+$edit = array_key_exists('id', $_GET);
+$id = $edit ? filter_var($_GET['id'], FILTER_VALIDATE_INT) : null;
+$book = $edit && $id > 0 ? find_by_id($books, $id) : null;
+if ($edit && !$book) {
+    http_response_code(404);
+    exit('Book not found.');
 }
-
-$v = fn($field) => e($_POST[$field] ?? ($book[$field] ?? ''));
+$errors = [];
+if (posted()) {
+    $errors[] = bookAction(fn() => $catalog->save($_POST, $id), 'Book saved.');
+}
+$v = fn($field) => e(is_string($_POST[$field] ?? null) ? $_POST[$field] : ($book[$field] ?? ''));
 
 $page_title = $edit ? 'Edit book' : 'Add book';
 include __DIR__ . '/includes/header.php';
 ?>
-<?php if ($success): ?>
-    <div class="alert alert-success">Book saved (prototype).</div>
-<?php endif; ?>
 <?php foreach ($errors as $err): ?>
     <div class="alert alert-error"><?= e($err) ?></div>
 <?php endforeach; ?>
 
 <div class="card form-card">
     <form method="post" action="book_form.php<?= $edit ? '?id=' . $id : '' ?>">
+        <input type="hidden" name="csrf" value="<?= e($_SESSION['book_token']) ?>">
         <label for="title">Title</label>
         <input type="text" id="title" name="title" required value="<?= $v('title') ?>">
 
         <label for="author">Author</label>
         <input type="text" id="author" name="author" required value="<?= $v('author') ?>">
 
+        <label for="category">Category</label>
+        <input type="text" id="category" name="category" maxlength="100" required value="<?= $v('category') ?>">
+
         <label for="isbn">ISBN</label>
         <input type="text" id="isbn" name="isbn" required value="<?= $v('isbn') ?>">
-        <div class="help">10 or 13 digits, no dashes.</div>
+        <div class="help">ISBN-10 or ISBN-13 without dashes. ISBN-10 may end in X.</div>
 
         <div class="form-row">
             <div>

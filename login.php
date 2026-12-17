@@ -40,8 +40,8 @@ if (posted()) {
 $page_title = 'Log in';
 include __DIR__ . '/includes/header.php';
 ?>
-<h1>Library System</h1>
-<p style="text-align:center;color:#6b7785;margin-top:-10px;">Log in to your account</p>
+<h1>Welcome back</h1>
+<p class="auth-intro">Log in to your account</p>
 
 <?php if ($error): ?>
     <div class="alert alert-error"><?= e($error) ?></div>
