@@ -1,6 +1,7 @@
 <?php
 // PAGE: Reservations | Who: member (reserve), librarian (manage reservations)
 require_once __DIR__ . '/includes/init.php';
+require_once __DIR__ . '/includes/reservation_rules.php';
 require_login(['member', 'librarian']);
 
 $user   = current_user();
@@ -10,11 +11,31 @@ $notice = '';
 if (posted()) {
     $action = $_POST['action'] ?? '';
     if ($action === 'reserve') {
-        $notice = 'Reserved "' . book_title($_POST['book_id'] ?? 0) . '" (prototype).';
+        $book = find_by_id($books, filter_var($_POST['book_id'] ?? null, FILTER_VALIDATE_INT) ?: 0);
+        if (reservation_book_is_eligible($book, $reservations, $user['id'])) {
+            $next_id = $reservations ? max(array_column($reservations, 'id')) + 1 : 1;
+            $reservations[] = ['id' => $next_id, 'book_id' => (int)$book['id'], 'user_id' => (int)$user['id'], 'reserved_on' => date('Y-m-d'), 'status' => 'waiting'];
+            $_SESSION['reservations'] = $reservations;
+            $notice = 'Reservation placed for "' . $book['title'] . '".';
+        } else $notice = 'This book cannot be reserved. It may be available or you may already have an active reservation.';
     } elseif ($action === 'cancel') {
-        $notice = 'Reservation cancelled (prototype).';
+        $id = filter_var($_POST['reservation_id'] ?? null, FILTER_VALIDATE_INT) ?: 0;
+        foreach ($reservations as &$reservation) {
+            if ((int)$reservation['id'] !== $id) continue;
+            if (($role === 'librarian' || (int)$reservation['user_id'] === (int)$user['id']) && reservation_transition_allowed($reservation['status'], 'cancelled', $role)) {
+                $reservation['status'] = 'cancelled'; $notice = 'Reservation cancelled.';
+            }
+            break;
+        }
+        unset($reservation); $_SESSION['reservations'] = $reservations;
+        if (!$notice) $notice = 'Reservation could not be cancelled.';
     } elseif ($action === 'ready') {
-        $notice = 'Marked as ready for pickup. The member will be told (prototype).';
+        $id = filter_var($_POST['reservation_id'] ?? null, FILTER_VALIDATE_INT) ?: 0;
+        foreach ($reservations as &$reservation) {
+            if ((int)$reservation['id'] === $id && reservation_transition_allowed($reservation['status'], 'ready', $role)) { $reservation['status'] = 'ready'; $notice = 'Marked as ready for pickup.'; break; }
+        }
+        unset($reservation); $_SESSION['reservations'] = $reservations;
+        if (!$notice) $notice = 'Reservation could not be marked ready.';
     }
 }
 
@@ -62,12 +83,12 @@ include __DIR__ . '/includes/header.php';
                     <?php if ($r['status'] !== 'cancelled'): ?>
                         <?php if ($role === 'librarian' && $r['status'] === 'waiting'): ?>
                             <form method="post" action="reservations.php">
-                                <input type="hidden" name="action" value="ready">
+                                <input type="hidden" name="action" value="ready"><input type="hidden" name="reservation_id" value="<?= (int)$r['id'] ?>">
                                 <button class="btn-small" type="submit">Mark ready</button>
                             </form>
                         <?php endif; ?>
                         <form method="post" action="reservations.php" onsubmit="return confirm('Cancel this reservation?');">
-                            <input type="hidden" name="action" value="cancel">
+                            <input type="hidden" name="action" value="cancel"><input type="hidden" name="reservation_id" value="<?= (int)$r['id'] ?>">
                             <button class="btn-small btn-danger" type="submit">Cancel</button>
                         </form>
                     <?php else: ?>-<?php endif; ?>
