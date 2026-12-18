@@ -38,6 +38,8 @@ try {
         return page('login.php', 302, ['csrf' => $loginMatch[1] ?? '', 'email' => $role . '@library.test', 'password' => '1234']);
     };
     $login('admin');
+    page('login.php', 302);
+    page('register.php', 302);
     $form = page('book_form.php',200,null,'Category');
     preg_match('/name="csrf" value="([^"]+)"/',$form,$match);
     $token = ['csrf'=>$match[1]];
@@ -64,6 +66,8 @@ try {
     page('search.php?field=isbn&q=0306406152',200,null,'Updated title');
     page('logout.php',302);
     $login('admin');
+    page('login.php', 302);
+    page('register.php', 302);
     preg_match('/name="csrf" value="([^"]+)"/',page('books.php',200),$match);
     page('books.php',303,['csrf'=>$match[1],'book_id'=>$id]+$delete);
     page("book_form.php?id=$id",404);

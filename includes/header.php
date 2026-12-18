@@ -30,6 +30,12 @@ $brand = '<span class="brand"><img src="assets/folio.svg" alt="" width="39" heig
     <link rel="stylesheet" href="assets/style.css?v=<?= filemtime(__DIR__.'/../assets/style.css') ?>">
     <link rel="stylesheet" href="assets/controls.css?v=<?= filemtime(__DIR__.'/../assets/controls.css') ?>">
     <script src="assets/theme.js?v=<?= filemtime(__DIR__.'/../assets/theme.js') ?>"></script>
+    <script>
+        // Recheck the session when Back or Forward restores a frozen page.
+        window.addEventListener('pageshow', event => {
+            if (event.persisted) location.replace(location.pathname + location.search);
+        });
+    </script>
 </head>
 <body class="<?= $user ? 'app' : 'auth' ?>">
 <?php if ($user): ?>

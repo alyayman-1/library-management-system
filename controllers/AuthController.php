@@ -14,6 +14,10 @@ class AuthController extends Controller
 
     public function login(): void
     {
+        if (current_user()) {
+            $this->redirect('dashboard.php');
+        }
+
         $error = '';
         $email = normalize_email_address($this->input('email'));
 
@@ -49,6 +53,10 @@ class AuthController extends Controller
 
     public function register(): void
     {
+        if (current_user()) {
+            $this->redirect('dashboard.php');
+        }
+
         $errors = [];
         $success = false;
         $name = trim($this->input('name'));
